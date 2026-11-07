@@ -32,6 +32,8 @@ Every element whose tag contains `Target`, plus `<Pointee>`, carries an ID that 
 across the whole set. Examples: `AutomationTarget`, `ModulationTarget`,
 `VolumeModulationTarget`, and dotted tags like `ControllerTargets.1` (a third-party plugin).
 - **Gotcha:** a `\w+` regex misses dotted tags. Match `[\w.]+`. **[observed]**
+- **Gotcha:** read the `Id` attribute, not "any number on the line". `ControllerTargets.12`
+  has a number in its tag name; grabbing it produced 131 fake "duplicate" IDs. **[observed]**
 - `<NextPointeeId Value="N" />` near the top of `<LiveSet>` must be greater than every
   pointee ID. In the Tiga set: 2,469 pointee IDs, max 26564, NextPointeeId 26565. **[observed]**
 - Live rejects a stale NextPointeeId. **[verified]** (spike 11, Live 12.4.16):
@@ -103,10 +105,21 @@ deleted, Save As).
 - Live 12 calls the master track `<MainTrack>` (no `Id`). There is also a `<PreHearTrack>`.
   **[observed]**
 
+### Live keeps ID counters in memory between files **[observed]**
+Two "add a track" branches made from the same base in one Live session got track IDs 14 and
+15 and different pointee ranges. After quitting Live and remaking the second one, both got
+track `Id="14"` and the same 159 pointee IDs (25863–26021). Real collaborators on separate
+machines will clash like this. Build clash fixtures in a fresh Live session.
+
 ### Noise: changes on save that aren't musical **[observed]**
 `IsContentSelectedInDocument`, `TrackUnfolded`, `SelectedDevice`, `SelectedEnvelope`,
 `CurrentTime`, `AnchorTime`, `OtherTime`, `HighlightedTrackIndex`,
-`NoteAlgorithms/*/NamedRemoteableKeyMidi/@Id`. The diff engine ignores these.
+`LastSelectedTimeableIndex`, `LastSelectedClipEnvelopeIndex`, `ScrollerPos`, `ClientSize`,
+`MixerInArrangement`, `NextColorIndex`, `NoteAlgorithms/*/NamedRemoteableKeyMidi/@Id`,
+and the Drum Rack's `SourceContext/OriginalFileRef/FileRef/@Id` (31 → 32 on reopen).
+The diff engine ignores these.
+- `NextColorIndex` is a counter for auto-colouring new tracks. Not musical, but a merge that
+  adds tracks could take the higher value.
 Open: should the content hash ignore them too? See DECISIONS.md.
 
 ## Open questions
