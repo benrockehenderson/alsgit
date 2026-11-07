@@ -51,3 +51,24 @@ benefit at this scale. A `merges.status` column keeps the door open to SQS + a w
 
 ## D12. Pin one Live version
 **Why:** Live refuses sets saved by newer versions. Fixtures and support target one version.
+**Version:** Ableton Live 12.4.16 Intro.
+
+## D13. Match tracks and parameters by ID
+**Why:** The stability test showed Live keeps track list IDs and pointee IDs unchanged across
+save and close/reopen (ALS_FORMAT.md). Matching by ID is simpler and more reliable than
+matching by structure or name.
+**Rejected:** matching by track name (users rename tracks, names can repeat) or position
+(tracks get reordered).
+**Caveat:** IDs only match within one history. Two branches can give *different* new tracks
+the same ID, so a new ID in both branches is two added tracks, not one shared track.
+
+## D14. Diffs ignore non-musical noise (hash: open)
+**Why:** Every save changes selection, scroll and playhead state. A change only counts if it
+changes what you hear. The noise list lives in ALS_FORMAT.md.
+**Open:** should the content hash ignore noise too? Yes: re-saving with a different
+selection isn't a new version. No: the stored file should be exactly what was uploaded.
+Decide before building the upload endpoint.
+
+## D15. Docs live in the repo
+**Why:** They record verified format facts and decisions, and are backed up with the code.
+An early `.gitignore` had `*.md`, which would also have blocked the README. Removed.

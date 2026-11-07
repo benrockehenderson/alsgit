@@ -41,7 +41,7 @@ See "Add back" below.
 
 ## Week 1: engine and backend
 
-- [ ] **Day 1: setup.** Buy Live Intro; note exact version. Run the ID stability test
+- [x] **Day 1: setup.** Buy Live Intro; note exact version. Run the ID stability test
       (save a set twice with one small change, diff the XML). Build fixtures: base set,
       branches adding different tracks, branches changing different parameters, one true
       conflict. Create repo, add these docs. Open spike files 10 and 11 and record results
