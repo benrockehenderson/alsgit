@@ -50,7 +50,8 @@ See "Add back" below.
       Diff two versions. pytest against fixtures as I go.
 - [ ] **Day 4: merge and validate.** Three-way merge for the supported subset, ID renumbering
       (including PointeeId remapping), validator. Open some results in Live.
-      Add GitHub Actions running pytest.
+      Add GitHub Actions running pytest. The engine CI job installs only `engine[dev]`,
+      so a stray Flask import fails the build (D16).
 - [ ] **Days 5–6: Flask + SQLAlchemy.** App factory, blueprints, models (users, projects,
       branches, commits, blobs, merges), Alembic, Postgres in Docker. Login.
       Endpoints: upload commit, history, diff, merge, download. Store XML in S3 by hash.

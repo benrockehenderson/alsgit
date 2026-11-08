@@ -20,6 +20,8 @@ Moab asked for minimal reliance on LLMs, and I am learning AWS, Terraform, React
 - `docs/PROGRESS.md`: where I left off. Read this at the start of every session.
 - `docs/ALS_FORMAT.md`: what we know about the .als format. The merge engine's spec.
 - `docs/DECISIONS.md`: decisions and their reasons. Don't contradict these without flagging it.
+- `engine/`: the merge engine package (`als-engine`, imported as `als_engine`), src layout.
+- `engine/tests/fixtures/`: real Live 12.4.16 sets and their expected results (README there).
 
 ## Engine rules (never break these)
 - Never overwrite a user's file. A merge always produces a new version.
@@ -30,7 +32,8 @@ Moab asked for minimal reliance on LLMs, and I am learning AWS, Terraform, React
 
 ## Commands
 <!-- Fill these in as the project takes shape -->
-- Tests: `TODO`
+- Setup (repo root): `python3 -m venv .venv && source .venv/bin/activate && pip install -e "engine[dev]"`
+- Tests (repo root, venv active): `pytest engine`
 - Run locally: `TODO`
 - Migrations: `TODO`
 - Terraform: `TODO`

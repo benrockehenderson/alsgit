@@ -72,3 +72,17 @@ Decide before building the upload endpoint.
 ## D15. Docs live in the repo
 **Why:** They record verified format facts and decisions, and are backed up with the code.
 An early `.gitignore` had `*.md`, which would also have blocked the README. Removed.
+
+## D16. Engine is its own installable project: `engine/`, src layout, one shared venv
+**Why:** `engine/pyproject.toml` lists only what the engine needs (lxml; pytest for dev),
+so the "no Flask in the engine" rule (D4) is written into the packaging. The backend
+installs the engine like any other dependency. The src layout means tests run against the
+installed package, not whatever sits in the current folder.
+**Names:** folder `engine/`, distribution `als-engine`, import `als_engine`.
+**Trade-off:** one `.venv` at the repo root for everything is simpler, but once Flask is
+installed there it hides a stray `import flask` in the engine. CI enforces the boundary
+instead: the engine job installs only `engine[dev]` in a fresh environment.
+**Rejected:** one package containing both engine and web code (boundary by convention only);
+a venv per part (enforces locally, but constant switching).
+**Also:** fixtures moved from `tests/fixtures/` to `engine/tests/fixtures/`, next to the
+tests that use them.
