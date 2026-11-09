@@ -1,4 +1,4 @@
-"""Read Ableton Live Set (.als) files into lxml trees."""
+"""Read Ableton Live Set (.als) files into lxml trees, and write trees back to .als files."""
 
 import gzip
 from pathlib import Path
@@ -24,3 +24,19 @@ def load_als(path: str | Path) -> etree._ElementTree:
     with gzip.open(path) as file:
         tree = etree.parse(file, parser=parser)
     return tree
+
+
+def save_als(tree: etree._ElementTree, path: str | Path) -> None:
+    """Save a parsed tree as (.als) file.
+
+    Args:
+        tree: ElementTree to save
+        path: where to write the .als file
+
+    Raises:
+        FileExistsError: a file already exists at path (never overwrite)
+    """
+    xml_bytes = etree.tostring(tree, encoding="UTF-8", xml_declaration=True)
+
+    with gzip.open(path, "xb") as file:
+        file.write(xml_bytes)
