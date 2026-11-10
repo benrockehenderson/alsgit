@@ -12,6 +12,9 @@ class Track:
     kind: str
 
 
+SUPPORTED_TRACKS = {"MidiTrack", "ReturnTrack", "AudioTrack", "GroupTrack"}
+
+
 def read_tracks(tree: etree._ElementTree) -> dict[int, Track]:
     """Read every track in LiveSet/Tracks, keyed by track ID. Will handle MainTrack Later (it has no id)
 
