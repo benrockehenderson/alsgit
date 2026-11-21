@@ -1,0 +1,116 @@
+from pathlib import Path
+
+import pytest
+from lxml import etree
+
+from als_engine.loading import load_als
+from als_engine.merge import merge
+from als_engine.parameters import read_parameters
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _merge(base: str, ours: str, theirs: str, resolutions=None):
+    return merge(
+        load_als(FIXTURES / f"{base}.als"),
+        load_als(FIXTURES / f"{ours}.als"),
+        load_als(FIXTURES / f"{theirs}.als"),
+        resolutions,
+    )
+
+
+def test_conflict_pair_has_no_tree_and_one_conflict():
+    result = _merge("base", "conflict_a", "conflict_b")
+
+    assert result.tree is None
+    assert len(result.conflicts) == 1
+    (conflict,) = result.conflicts
+    assert conflict.kind == "parameter"
+    assert conflict.key == 15987  # Bass volume
+    assert (conflict.base, conflict.ours, conflict.theirs) == ("1", "0.5011872053", "0.251188606")
+
+
+def test_different_renames_conflict(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    ours = fake_set("ours.als", [(12, "Drums"), (8, "Lead Vox")])
+    theirs = fake_set("theirs.als", [(12, "Drums"), (8, "Main Vox")])
+
+    result = merge(base, ours, theirs)
+
+    assert result.tree is None
+    (conflict,) = result.conflicts
+    assert conflict.kind == "track_rename"
+    assert conflict.key == 8
+    assert (conflict.base, conflict.ours, conflict.theirs) == ("Vox", "Lead Vox", "Main Vox")
+
+
+def test_same_rename_is_not_a_conflict(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    ours = fake_set("ours.als", [(12, "Drums"), (8, "Lead Vox")])
+    theirs = fake_set("theirs.als", [(12, "Drums"), (8, "Lead Vox")])
+
+    result = merge(base, ours, theirs)
+
+    assert result.conflicts == ()
+
+
+def test_ours_deletes_theirs_renames_is_one_conflict(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    ours = fake_set("ours.als", [(12, "Drums")])
+    theirs = fake_set("theirs.als", [(12, "Drums"), (8, "Lead Vox")])
+
+    result = merge(base, ours, theirs)
+
+    assert result.tree is None
+    (conflict,) = result.conflicts
+    assert conflict.kind == "track_delete"
+    assert conflict.key == 8
+    assert (conflict.base, conflict.ours, conflict.theirs) == ("Vox", None, "Lead Vox")
+
+
+def test_theirs_deletes_ours_renames_is_one_conflict(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    ours = fake_set("ours.als", [(12, "Drums"), (8, "Lead Vox")])
+    theirs = fake_set("theirs.als", [(12, "Drums")])
+
+    result = merge(base, ours, theirs)
+
+    (conflict,) = result.conflicts
+    assert conflict.kind == "track_delete"
+    assert conflict.key == 8
+    assert (conflict.base, conflict.ours, conflict.theirs) == ("Vox", "Lead Vox", None)
+
+
+def test_both_delete_is_not_a_conflict(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    ours = fake_set("ours.als", [(12, "Drums")])
+    theirs = fake_set("theirs.als", [(12, "Drums")])
+
+    result = merge(base, ours, theirs)
+
+    assert result.conflicts == ()
+
+
+def test_param_pair_merges_both_changes():
+    result = _merge("base", "param_a", "param_b")
+
+    assert result.conflicts == ()
+    assert result.tree is not None
+    merged = read_parameters(result.tree)
+    assert merged[15838].value == "0.251188606"  # Drums volume, from ours
+    assert merged[22225].value == "6528.69434"  # Vox Reverb DecayTime, from theirs
+
+
+def test_merge_does_not_change_its_inputs():
+    trees = [load_als(FIXTURES / f"{name}.als") for name in ("base", "param_a", "param_b")]
+    before = [etree.tostring(tree) for tree in trees]
+
+    merge(*trees)
+
+    assert [etree.tostring(tree) for tree in trees] == before
+
+
+def test_track_changes_in_theirs_are_not_supported_yet():
+    # Guard until step 4: without it, theirs' new track would be silently missing.
+    with pytest.raises(NotImplementedError):
+        _merge("base", "add_track_a", "add_track_b")

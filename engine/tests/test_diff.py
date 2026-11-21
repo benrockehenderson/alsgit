@@ -1,4 +1,3 @@
-import gzip
 from pathlib import Path
 
 from als_engine.diff import diff
@@ -9,19 +8,6 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 def _diff(base: str, branch: str):
     return diff(load_als(FIXTURES / f"{base}.als"), load_als(FIXTURES / f"{branch}.als"))
-
-
-def _fake_set(tmp_path, filename: str, tracks: list[tuple[int, str]]):
-    """Write a tiny .als with MIDI tracks given as (id, name), and load it."""
-    track_xml = "".join(
-        f'<MidiTrack Id="{track_id}"><Name><EffectiveName Value="{name}" /></Name></MidiTrack>'
-        for track_id, name in tracks
-    )
-    path = tmp_path / filename
-    path.write_bytes(
-        gzip.compress(f"<Ableton><LiveSet><Tracks>{track_xml}</Tracks></LiveSet></Ableton>".encode())
-    )
-    return load_als(path)
 
 
 def test_same_set_has_no_changes():
@@ -82,9 +68,9 @@ def test_going_back_to_base_deletes_keys():
     assert d.tracks_added == {}
 
 
-def test_renamed_track(tmp_path):
-    base = _fake_set(tmp_path, "base.als", [(12, "Drums"), (8, "Vox")])
-    branch = _fake_set(tmp_path, "branch.als", [(12, "Drums"), (8, "Lead Vox")])
+def test_renamed_track(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    branch = fake_set("branch.als", [(12, "Drums"), (8, "Lead Vox")])
 
     d = diff(base, branch)
 
@@ -93,9 +79,9 @@ def test_renamed_track(tmp_path):
     assert (before.name, after.name) == ("Vox", "Lead Vox")
 
 
-def test_added_tracks_keep_live_order(tmp_path):
-    base = _fake_set(tmp_path, "base.als", [(12, "Drums")])
-    branch = _fake_set(tmp_path, "branch.als", [(12, "Drums"), (20, "Keys"), (15, "Pad")])
+def test_added_tracks_keep_live_order(fake_set):
+    base = fake_set("base.als", [(12, "Drums")])
+    branch = fake_set("branch.als", [(12, "Drums"), (20, "Keys"), (15, "Pad")])
 
     d = diff(base, branch)
 
