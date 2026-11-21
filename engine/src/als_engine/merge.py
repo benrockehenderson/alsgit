@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from lxml import etree
 
 from .diff import Diff, diff
+from .unmodeled import unmodeled_changes
+from .validate import validate
 
 
 @dataclass(frozen=True)
@@ -133,15 +135,21 @@ def merge(
     )
 
     delete_conflicts = our_delete_conflicts + their_delete_conflicts
-    all_conflicts = param_conflicts + rename_conflicts + delete_conflicts
+    unmodeled = tuple(
+        Conflict(kind="unmodeled", key=key, base=base, ours=ours, theirs=theirs)
+        for key, base, ours, theirs in unmodeled_changes(
+            base_tree, ours_tree, theirs_tree, their_diff
+        )
+    )
+    all_conflicts = param_conflicts + rename_conflicts + delete_conflicts + unmodeled
 
     tree = (
         _build_tree(base_tree, ours_tree, theirs_tree, their_diff)
         if len(all_conflicts) == 0
         else None
     )
-
-
+    if tree is not None:
+        validate(tree)
     return MergeResult(tree, all_conflicts)
 
 

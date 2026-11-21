@@ -166,3 +166,43 @@ def test_delete_only_in_theirs_is_applied(fake_set):
     assert result.tree is not None
     ids = [track.get("Id") for track in result.tree.getroot().find("LiveSet/Tracks")]
     assert ids == ["12"]
+
+
+def _base_with_change(change):
+    """Load base.als and apply `change(root)` to it, standing in for a branch made in Live."""
+    tree = load_als(FIXTURES / "base.als")
+    change(tree.getroot())
+    return tree
+
+
+def test_unmodeled_change_in_theirs_is_a_conflict():
+    def change_vox_track_delay(root):
+        root.find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value").set("Value", "25")
+
+    base = load_als(FIXTURES / "base.als")
+    theirs = _base_with_change(change_vox_track_delay)
+
+    result = merge(base, base, theirs)
+
+    assert result.tree is None
+    (conflict,) = result.conflicts
+    assert conflict.kind == "unmodeled"
+    assert conflict.key == "track 8: /TrackDelay/Value"
+    assert (conflict.base, conflict.ours, conflict.theirs) == ('Value="0"', 'Value="0"', 'Value="25"')
+
+
+def test_device_removed_in_theirs_is_one_conflict():
+    def remove_vox_reverb(root):
+        reverb = root.find("LiveSet/Tracks/AudioTrack[@Id='8']").find(".//Reverb")
+        reverb.getparent().remove(reverb)
+
+    base = load_als(FIXTURES / "base.als")
+    theirs = _base_with_change(remove_vox_reverb)
+
+    result = merge(base, base, theirs)
+
+    # One conflict for the whole device, not one per element inside it.
+    (conflict,) = result.conflicts
+    assert conflict.kind == "unmodeled"
+    assert conflict.key.endswith("/Reverb")
+    assert conflict.theirs is None

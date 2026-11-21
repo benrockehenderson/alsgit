@@ -20,7 +20,10 @@ def fake_set(tmp_path):
         )
         path = tmp_path / filename
         path.write_bytes(
-            gzip.compress(f"<Ableton><LiveSet><Tracks>{track_xml}</Tracks></LiveSet></Ableton>".encode())
+            gzip.compress(
+                f'<Ableton><LiveSet><NextPointeeId Value="1" /><Tracks>{track_xml}</Tracks>'
+                f"</LiveSet></Ableton>".encode()
+            )
         )
         return load_als(path)
 
