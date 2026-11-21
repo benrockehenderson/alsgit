@@ -198,6 +198,9 @@ def _build_tree(
     tracks_element = root.find("LiveSet/Tracks")
     if tracks_element is None:
         raise ValueError("invalid set file: missing LiveSet or Tracks")
+    theirs_tracks_element = theirs_tree.getroot().find("LiveSet/Tracks")  # used by add and rename
+    if theirs_tracks_element is None:
+        raise ValueError("invalid set file: missing LiveSet or Tracks in theirs")
 
     for track in tracks_element:
         track_id = track.get("Id")
@@ -215,10 +218,6 @@ def _build_tree(
     # add tracks from theirs
     if their_diff.tracks_added:
         first_return_track = tracks_element.find("ReturnTrack")
-        theirs_root = theirs_tree.getroot()
-        theirs_tracks_element = theirs_root.find("LiveSet/Tracks")
-        if theirs_tracks_element is None:
-            raise ValueError("invalid set file: missing LiveSet or Tracks")
         next_list_id = _get_next_list_id(tracks_element)
         (next_pid, next_pid_element) = _get_next_pointee_id(root)
 
@@ -237,6 +236,24 @@ def _build_tree(
                     tracks_element.append(copied_track)
 
         next_pid_element.set("Value", str(next_pid))
+
+    for track_id in their_diff.tracks_renamed:
+        if track_id not in track_elements:
+            # A rename on a track ours deleted should have been a delete conflict.
+            raise ValueError(f"theirs renamed track {track_id}, which is not in ours")
+        theirs_track = theirs_tracks_element.find(f"*[@Id='{track_id}']")
+        if theirs_track is None:
+            raise ValueError(f"theirs renamed track {track_id}, but theirs has no such track")
+        for child in ("Name/EffectiveName", "Name/UserName"):
+            merged_name = track_elements[track_id].find(child)
+            theirs_name = theirs_track.find(child)
+            if merged_name is None or theirs_name is None:
+                raise ValueError(f"invalid set file: missing {child} for track {track_id}")
+            theirs_value = theirs_name.get("Value")
+            if theirs_value is None:
+                raise ValueError(f"invalid set file: {child} has no Value for track {track_id}")
+            merged_name.set("Value", theirs_value)
+
     return new_tree
 
 

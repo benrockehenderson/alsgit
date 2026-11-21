@@ -13,7 +13,9 @@ def fake_set(tmp_path):
 
     def make(filename: str, tracks: list[tuple[int, str]]):
         track_xml = "".join(
-            f'<MidiTrack Id="{track_id}"><Name><EffectiveName Value="{name}" /></Name></MidiTrack>'
+            f'<MidiTrack Id="{track_id}"><Name>'
+            f'<EffectiveName Value="{name}" /><UserName Value="{name}" />'
+            f"</Name></MidiTrack>"
             for track_id, name in tracks
         )
         path = tmp_path / filename

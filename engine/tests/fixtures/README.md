@@ -22,6 +22,14 @@ what Live writes.
 | `add_track_a` + `add_track_b` | adds MIDI track **Keys** | adds MIDI track **Pad** | clean: both tracks present |
 | `param_a` + `param_b` | Drums volume 1 → 0.251188606 (−12 dB) | Vox Reverb `DecayTime` 1200.00012 → 6528.69434 | clean: both changes present |
 | `conflict_a` + `conflict_b` | Bass volume 1 → 0.5011872053 (−6 dB) | Bass volume 1 → 0.251188606 (−12 dB) | one conflict on Bass volume |
+| `rename_a` + `rename_b` | renames Vox (track 8) → **Lead Vox** | renames Vox → **Main Vox** | one `track_rename` conflict on track 8 |
+
+Rename changes both `Name/EffectiveName` and `Name/UserName`. `base` + `base` + `rename_a`
+(only theirs renamed) should merge cleanly to a set with Vox called Lead Vox.
+
+**Save all fixtures from the same folder.** Sample and preset `RelativePath`s are written
+relative to where the set is saved, so a Save As into a different folder rewrites them all
+(ALS_FORMAT.md).
 
 ## Deliberate ID clash in the add-track pair
 

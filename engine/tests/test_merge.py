@@ -133,3 +133,36 @@ def test_add_track_pair_keeps_both_tracks_with_unique_ids():
     ]
     assert len(pointee_ids) == len(set(pointee_ids))
     assert int(root.find("LiveSet/NextPointeeId").get("Value")) > max(pointee_ids)
+
+
+def test_rename_only_in_theirs_is_applied():
+    result = _merge("base", "base", "rename_a")
+
+    assert result.conflicts == ()
+    assert result.tree is not None
+    track = result.tree.getroot().find("LiveSet/Tracks/AudioTrack[@Id='8']")
+    # Live writes the new name to both children (ALS_FORMAT.md).
+    assert track.find("Name/EffectiveName").get("Value") == "Lead Vox"
+    assert track.find("Name/UserName").get("Value") == "Lead Vox"
+
+
+def test_rename_pair_is_one_conflict():
+    result = _merge("base", "rename_a", "rename_b")
+
+    assert result.tree is None
+    (conflict,) = result.conflicts
+    assert conflict.kind == "track_rename"
+    assert conflict.key == 8
+    assert (conflict.base, conflict.ours, conflict.theirs) == ("Vox", "Lead Vox", "Main Vox")
+
+
+def test_delete_only_in_theirs_is_applied(fake_set):
+    base = fake_set("base.als", [(12, "Drums"), (8, "Vox")])
+    theirs = fake_set("theirs.als", [(12, "Drums")])
+
+    result = merge(base, base, theirs)
+
+    assert result.conflicts == ()
+    assert result.tree is not None
+    ids = [track.get("Id") for track in result.tree.getroot().find("LiveSet/Tracks")]
+    assert ids == ["12"]
