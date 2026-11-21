@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import pytest
 from lxml import etree
 
 from als_engine.loading import load_als
@@ -110,7 +109,27 @@ def test_merge_does_not_change_its_inputs():
     assert [etree.tostring(tree) for tree in trees] == before
 
 
-def test_track_changes_in_theirs_are_not_supported_yet():
-    # Guard until step 4: without it, theirs' new track would be silently missing.
-    with pytest.raises(NotImplementedError):
-        _merge("base", "add_track_a", "add_track_b")
+def test_add_track_pair_keeps_both_tracks_with_unique_ids():
+    # Step 4 target. Both new tracks arrive with list Id 14 and the same pointee IDs,
+    # so theirs' track must be renumbered (fixtures README).
+    result = _merge("base", "add_track_a", "add_track_b")
+
+    assert result.conflicts == ()
+    assert result.tree is not None
+    root = result.tree.getroot()
+
+    track_elements = list(root.find("LiveSet/Tracks"))
+    track_ids = [element.get("Id") for element in track_elements]
+    names = [element.find("Name/EffectiveName").get("Value") for element in track_elements]
+    assert "Keys" in names and "Pad" in names
+    assert len(track_ids) == len(set(track_ids))
+
+    pointee_ids = [
+        int(element.get("Id"))
+        for element in root.iter()
+        if isinstance(element.tag, str)
+        and ("Target" in element.tag or element.tag == "Pointee")
+        and element.get("Id") is not None
+    ]
+    assert len(pointee_ids) == len(set(pointee_ids))
+    assert int(root.find("LiveSet/NextPointeeId").get("Value")) > max(pointee_ids)

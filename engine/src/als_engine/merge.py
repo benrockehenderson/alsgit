@@ -1,9 +1,11 @@
 """Three-way merge of two Live Sets that were both edited from the same base."""
 
-from dataclasses import dataclass
-from lxml import etree
-from .diff import diff, Diff
 import copy
+from dataclasses import dataclass
+
+from lxml import etree
+
+from .diff import Diff, diff
 
 
 @dataclass(frozen=True)
@@ -93,7 +95,7 @@ def merge(
     their_touched_tracks = set()
     for track_id in their_renames:
         their_touched_tracks.add(track_id)
-    
+
     for pair in their_parameters.values():
         their_touched_tracks.add(pair[1].track_id)
 
@@ -107,7 +109,7 @@ def merge(
                 their_renames[track_id][1].name
                 if track_id in their_renames
                 # param change (could be multiple param changes so just use name instead of param value)
-                else track.name 
+                else track.name
             ),
         )
         for track_id, track in our_deletes.items()
@@ -122,7 +124,7 @@ def merge(
             ours=(
                 our_renames[track_id][1].name
                 if track_id in our_renames
-                else track.name 
+                else track.name
             ),
             theirs=None
         )
@@ -134,7 +136,7 @@ def merge(
     all_conflicts = param_conflicts + rename_conflicts + delete_conflicts
 
     tree = (
-        build_tree(base_tree, ours_tree, theirs_tree, their_diff)
+        _build_tree(base_tree, ours_tree, theirs_tree, their_diff)
         if len(all_conflicts) == 0
         else None
     )
@@ -143,7 +145,7 @@ def merge(
     return MergeResult(tree, all_conflicts)
 
 
-def build_tree(
+def _build_tree(
     base_tree: etree._ElementTree,
     ours_tree: etree._ElementTree,
     theirs_tree: etree._ElementTree,
@@ -188,13 +190,95 @@ def build_tree(
         new_value = param_changes[pid].value
         manual_element = param.find("Manual")
         if manual_element is None:
-            raise ValueError(f"invalid tree")
+            raise ValueError(f"invalid set file: missing Manual for pointee id {pid}")
         manual_element.set("Value", new_value)
 
+    # delete tracks from theirs
+    track_elements: dict[int, etree._Element] = {}
+    tracks_element = root.find("LiveSet/Tracks")
+    if tracks_element is None:
+        raise ValueError("invalid set file: missing LiveSet or Tracks")
+
+    for track in tracks_element:
+        track_id = track.get("Id")
+        if not track_id:
+            raise ValueError(f"invalid set file: missing track id for {track.tag}")
+        track_id = int(track_id)
+        track_elements[track_id] = track
+
+    for delete_id in their_diff.tracks_deleted:
+        if delete_id not in track_elements:
+            continue
+        delete_track = track_elements[delete_id]
+        tracks_element.remove(delete_track)
+
+    # add tracks from theirs
+    if their_diff.tracks_added:
+        first_return_track = tracks_element.find("ReturnTrack")
+        theirs_root = theirs_tree.getroot()
+        theirs_tracks_element = theirs_root.find("LiveSet/Tracks")
+        if theirs_tracks_element is None:
+            raise ValueError("invalid set file: missing LiveSet or Tracks")
+        next_list_id = _get_next_list_id(tracks_element)
+        (next_pid, next_pid_element) = _get_next_pointee_id(root)
+
+        for track in theirs_tracks_element:
+            track_id = track.get("Id")
+            if not track_id:
+                raise ValueError(f"invalid set file: missing track id for {track.tag}")
+            track_id = int(track_id)
+            if track_id in their_diff.tracks_added:
+                copied_track = copy.deepcopy(track)
+                next_pid = _renumber_track(copied_track, next_list_id, next_pid)
+                next_list_id += 1
+                if first_return_track is not None:
+                    first_return_track.addprevious(copied_track)
+                else:
+                    tracks_element.append(copied_track)
+
+        next_pid_element.set("Value", str(next_pid))
     return new_tree
 
-        
+
+def _renumber_track(track: etree._Element, next_list_id: int, next_pid: int) -> int:
+    track.set("Id", str(next_list_id))
+    old_to_new_id: dict[int, int] = {}
+    for element in track.iter():
+        if not isinstance(element.tag, str):  # skip comments
+            continue
+        if "Target" in element.tag or element.tag == "Pointee":
+            old_id = element.get("Id")
+            if old_id is not None:
+                old_to_new_id[int(old_id)] = next_pid
+                element.set("Id", str(next_pid))
+                next_pid += 1
+    for element in track.iter("PointeeId"):
+        pid_value = element.get("Value")
+        if pid_value is None:
+            raise ValueError(f"invalid set file: PointeeId without Value in track {next_list_id}")
+        pid_value = int(pid_value)
+        if pid_value in old_to_new_id:
+            element.set("Value", str(old_to_new_id[pid_value]))
+    return next_pid
 
 
+def _get_next_list_id(tracks: etree._Element) -> int:
+    largest_so_far = 0
+    for track in tracks:
+        track_id = track.get("Id")
+        if not track_id:
+            raise ValueError(f"invalid set file: missing track id for {track.tag}")
+        track_id = int(track_id)
+        if track_id > largest_so_far:
+            largest_so_far = track_id
+    return largest_so_far + 1
 
 
+def _get_next_pointee_id(root: etree._Element) -> tuple[int, etree._Element]:
+    next_pid_element = root.find("LiveSet/NextPointeeId")
+    if next_pid_element is None:
+        raise ValueError("invalid set file: missing LiveSet/NextPointeeId")
+    next_pid_value = next_pid_element.get("Value")
+    if next_pid_value is None:
+        raise ValueError("invalid set file: NextPointeeId has no Value")
+    return int(next_pid_value), next_pid_element
