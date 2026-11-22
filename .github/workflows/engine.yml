@@ -1,0 +1,27 @@
+# Runs the merge engine's tests on every push and pull request.
+# Installs ONLY engine[dev] in a fresh environment, so a stray `import flask` (or any
+# other dependency not in engine/pyproject.toml) fails the build (D16).
+name: engine
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the engine and its dev tools only
+        run: pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest
