@@ -49,6 +49,7 @@ def merge(
     """
     our_diff = diff(base_tree, ours_tree)
     their_diff = diff(base_tree, theirs_tree)
+    resolutions = resolutions or {}
 
     # check for parameter conflicts
     our_parameters = our_diff.parameters_changed
@@ -142,10 +143,21 @@ def merge(
         )
     )
     all_conflicts = param_conflicts + rename_conflicts + delete_conflicts + unmodeled
+    unresolved_conflicts = []
+
+    for conflict in all_conflicts:
+        if (conflict.kind, conflict.key) not in resolutions:
+            unresolved_conflicts.append(conflict)
+
+    for (kind, key), side in resolutions.items():
+        if side not in ("ours", "theirs"):
+            raise ValueError(f"resolution for ({kind}, {key}) must be 'ours' or 'theirs', got {side!r}")
+        if kind == "unmodeled" and side != "ours":
+            raise ValueError(f"unmodeled conflict ({key}) can only be resolved 'ours' for now")
 
     tree = (
-        _build_tree(base_tree, ours_tree, theirs_tree, their_diff)
-        if len(all_conflicts) == 0
+        _build_tree(base_tree, ours_tree, theirs_tree, their_diff, resolutions)
+        if not unresolved_conflicts
         else None
     )
     if tree is not None:
@@ -158,14 +170,22 @@ def _build_tree(
     ours_tree: etree._ElementTree,
     theirs_tree: etree._ElementTree,
     their_diff: Diff,
-    resolutions: dict[tuple[str, int | str], str] | None = None,
+    resolutions: dict[tuple[str, int | str], str],
 ) -> etree._ElementTree:
     new_tree = copy.deepcopy(ours_tree)
+    # Tracks ours deleted and theirs changed (a resolved delete conflict theirs didn't cause).
+    ours_deleted = {
+        key
+        for (kind, key) in resolutions
+        if kind == "track_delete" and key not in their_diff.tracks_deleted
+    }
 
     # parameter changes
     param_changes = {
-        pid: param[1]
-        for pid, param in their_diff.parameters_changed.items()
+        pid: after
+        for pid, (before, after) in their_diff.parameters_changed.items()
+        if resolutions.get(("parameter", pid)) != "ours"
+        and after.track_id not in ours_deleted
     }
 
     # walk tree once
@@ -218,13 +238,22 @@ def _build_tree(
         track_elements[track_id] = track
 
     for delete_id in their_diff.tracks_deleted:
+        if resolutions.get(("track_delete", delete_id)) == "ours":
+            continue
         if delete_id not in track_elements:
             continue
         delete_track = track_elements[delete_id]
         tracks_element.remove(delete_track)
 
-    # add tracks from theirs
-    if their_diff.tracks_added:
+    # add tracks from theirs: its new tracks, plus tracks ours deleted that the user chose
+    # to keep as theirs has them (copied whole, already carrying theirs' changes)
+    tracks_to_add = set(their_diff.tracks_added) | {
+        track_id
+        for track_id in ours_deleted
+        if resolutions.get(("track_delete", track_id)) == "theirs"
+    }
+
+    if tracks_to_add:
         first_return_track = tracks_element.find("ReturnTrack")
         next_list_id = _get_next_list_id(tracks_element)
         (next_pid, next_pid_element) = _get_next_pointee_id(root)
@@ -234,7 +263,7 @@ def _build_tree(
             if not track_id:
                 raise ValueError(f"invalid set file: missing track id for {track.tag}")
             track_id = int(track_id)
-            if track_id in their_diff.tracks_added:
+            if track_id in tracks_to_add:
                 copied_track = copy.deepcopy(track)
                 next_pid = _renumber_track(copied_track, next_list_id, next_pid)
                 next_list_id += 1
@@ -245,7 +274,12 @@ def _build_tree(
 
         next_pid_element.set("Value", str(next_pid))
 
+    # Rename changes
     for track_id in their_diff.tracks_renamed:
+        if track_id in ours_deleted:
+            continue
+        if resolutions.get(("track_rename", track_id)) == "ours":
+            continue
         if track_id not in track_elements:
             # A rename on a track ours deleted should have been a delete conflict.
             raise ValueError(f"theirs renamed track {track_id}, which is not in ours")
