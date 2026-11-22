@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alsgit-api"
+version = "0.1.0"
+description = "Flask API for versioning Ableton Live Sets. Calls als-engine for diff and merge."
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13",
+    "als-engine",
+    "flask>=3.0",
+    "psycopg[binary]>=3.1",
+    "python-dotenv>=1.0",
+    "sqlalchemy>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.15",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
