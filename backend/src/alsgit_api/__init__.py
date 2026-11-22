@@ -2,7 +2,7 @@ import os
 
 from flask import Flask
 
-from alsgit_api import auth, db, health
+from alsgit_api import health, db, auth
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -10,7 +10,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY"),
         DATABASE_URL=os.environ.get("DATABASE_URL"),
-        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SAMESITE="Lax"
     )
     if test_config is not None:
         app.config.update(test_config)
