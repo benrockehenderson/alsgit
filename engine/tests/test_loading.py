@@ -35,9 +35,7 @@ def test_load_als_does_not_expand_entities(tmp_path):
     # Live never writes entities. Expanding them is how XXE and
     # "billion laughs" attacks work... the parser must leave them alone.
     with_entity = tmp_path / "entity.als"
-    with_entity.write_bytes(
-        gzip.compress(b'<!DOCTYPE x [<!ENTITY s "expanded">]><x>&s;</x>')
-    )
+    with_entity.write_bytes(gzip.compress(b'<!DOCTYPE x [<!ENTITY s "expanded">]><x>&s;</x>'))
 
     root = load_als(with_entity).getroot()
 
@@ -49,9 +47,7 @@ def test_load_als_does_not_read_external_files(tmp_path):
     secret.write_text("TOP-SECRET")
     attack = tmp_path / "attack.als"
     attack.write_bytes(
-        gzip.compress(
-            f'<!DOCTYPE x [<!ENTITY s SYSTEM "file://{secret}">]><x>&s;</x>'.encode()
-        )
+        gzip.compress(f'<!DOCTYPE x [<!ENTITY s SYSTEM "file://{secret}">]><x>&s;</x>'.encode())
     )
 
     root = load_als(attack).getroot()
@@ -67,9 +63,7 @@ def test_load_then_save_round_trip(tmp_path):
     reloaded = load_als(copy_path)
 
     # Raw bytes differ so compare canonical XML
-    assert etree.tostring(reloaded, method="c14n") == etree.tostring(
-        original, method="c14n"
-    )
+    assert etree.tostring(reloaded, method="c14n") == etree.tostring(original, method="c14n")
 
 
 def test_save_als_never_overwrites(tmp_path):

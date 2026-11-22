@@ -40,7 +40,9 @@ def read_tracks(tree: etree._ElementTree) -> dict[int, Track]:
         track_id = int(track_id)
         effective_name_element = track.find("Name/EffectiveName")
         if effective_name_element is None:
-            raise ValueError(f"invalid set file: missing EffectiveName for {track.tag} id: {track_id}")
+            raise ValueError(
+                f"invalid set file: missing EffectiveName for {track.tag} id: {track_id}"
+            )
         name = effective_name_element.get("Value")
         # .get() returns "" for tracks with no name which is valid
         if name is None:

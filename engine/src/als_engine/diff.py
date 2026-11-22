@@ -1,9 +1,11 @@
 """Compare two Live Sets: tracks added, deleted or renamed, and settings changed."""
 
 from dataclasses import dataclass
-from .tracks import Track, read_tracks
-from .parameters import read_parameters, Parameter
+
 from lxml import etree
+
+from .parameters import Parameter, read_parameters
+from .tracks import Track, read_tracks
 
 
 @dataclass(frozen=True)
@@ -12,6 +14,7 @@ class Diff:
     tracks_deleted: dict[int, Track]
     tracks_renamed: dict[int, tuple[Track, Track]]
     parameters_changed: dict[int, tuple[Parameter, Parameter]]
+
 
 def diff(base_tree: etree._ElementTree, branch_tree: etree._ElementTree) -> Diff:
     """Find what changed from base to branch, in Live's order.
@@ -30,15 +33,11 @@ def diff(base_tree: etree._ElementTree, branch_tree: etree._ElementTree) -> Diff
     branch_tracks = read_tracks(branch_tree)
 
     tracks_added = {
-        track_id: track
-        for track_id, track in branch_tracks.items()
-        if track_id not in base_tracks
+        track_id: track for track_id, track in branch_tracks.items() if track_id not in base_tracks
     }
 
     tracks_deleted = {
-        track_id: track
-        for track_id, track in base_tracks.items()
-        if track_id not in branch_tracks
+        track_id: track for track_id, track in base_tracks.items() if track_id not in branch_tracks
     }
 
     tracks_renamed = {

@@ -25,10 +25,12 @@ NOISE_TAGS = {
 }
 
 # Where an element is in the xml
-Key = tuple[str, str] # (track ID, path inside the track), or ("set", full path).
+Key = tuple[str, str]  # (track ID, path inside the track), or ("set", full path).
 
 # One unmodeled change: (readable key, base content, ours content, theirs content).
-Change = tuple[str, str | None, str | None, str | None]# A content is None where the element doesn't exist on that side.
+Change = tuple[
+    str, str | None, str | None, str | None
+]  # A content is None where the element doesn't exist on that side.
 
 
 def unmodeled_changes(
@@ -117,7 +119,7 @@ def _fingerprint(tree: etree._ElementTree) -> dict[Key, str]:
         for element in track.iter():
             content = _content(element)
             if content is not None:
-                path = tree.getpath(element)[len(track_path):]
+                path = tree.getpath(element)[len(track_path) :]
                 if path in ("/Name/EffectiveName", "/Name/UserName"):
                     continue  # track names are merged by _build_tree
                 fingerprint[(track.get("Id", ""), path)] = content
@@ -144,7 +146,11 @@ def _content(element: etree._Element) -> str | None:
     if element.tag == "FileRef":
         attributes.pop("Id", None)  # renumbered on reopen (noise)
     parent = element.getparent()
-    if element.tag == "Manual" and parent is not None and parent.find("AutomationTarget") is not None:
+    if (
+        element.tag == "Manual"
+        and parent is not None
+        and parent.find("AutomationTarget") is not None
+    ):
         attributes.pop("Value", None)  # parameter values are merged by _build_tree
     text = (element.text or "").strip()  # <Buffer>text.element</Buffer> (often empty)
     return " ".join(f'{name}="{value}"' for name, value in sorted(attributes.items())) + (

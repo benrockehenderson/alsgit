@@ -64,8 +64,7 @@ def merge(
             theirs=their_parameters[pointee_id][1].value,
         )
         for pointee_id, (before, after) in our_parameters.items()
-        if pointee_id in their_parameters
-        and their_parameters[pointee_id][1].value != after.value
+        if pointee_id in their_parameters and their_parameters[pointee_id][1].value != after.value
     )
 
     # check for renamed tracks
@@ -124,12 +123,8 @@ def merge(
             kind="track_delete",
             key=track_id,
             base=track.name,
-            ours=(
-                our_renames[track_id][1].name
-                if track_id in our_renames
-                else track.name
-            ),
-            theirs=None
+            ours=(our_renames[track_id][1].name if track_id in our_renames else track.name),
+            theirs=None,
         )
         for track_id, track in their_deletes.items()
         if track_id in our_touched_tracks
@@ -151,7 +146,9 @@ def merge(
 
     for (kind, key), side in resolutions.items():
         if side not in ("ours", "theirs"):
-            raise ValueError(f"resolution for ({kind}, {key}) must be 'ours' or 'theirs', got {side!r}")
+            raise ValueError(
+                f"resolution for ({kind}, {key}) must be 'ours' or 'theirs', got {side!r}"
+            )
         if kind == "unmodeled" and side != "ours":
             raise ValueError(f"unmodeled conflict ({key}) can only be resolved 'ours' for now")
 
@@ -184,8 +181,7 @@ def _build_tree(
     param_changes = {
         pid: after
         for pid, (before, after) in their_diff.parameters_changed.items()
-        if resolutions.get(("parameter", pid)) != "ours"
-        and after.track_id not in ours_deleted
+        if resolutions.get(("parameter", pid)) != "ours" and after.track_id not in ours_deleted
     }
 
     # walk tree once

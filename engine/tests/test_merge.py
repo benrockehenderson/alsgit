@@ -189,7 +189,11 @@ def test_unmodeled_change_in_theirs_is_a_conflict():
     (conflict,) = result.conflicts
     assert conflict.kind == "unmodeled"
     assert conflict.key == "track 8: /TrackDelay/Value"
-    assert (conflict.base, conflict.ours, conflict.theirs) == ('Value="0"', 'Value="0"', 'Value="25"')
+    assert (conflict.base, conflict.ours, conflict.theirs) == (
+        'Value="0"',
+        'Value="0"',
+        'Value="25"',
+    )
 
 
 def test_device_removed_in_theirs_is_one_conflict():
@@ -241,7 +245,10 @@ def test_bad_resolution_is_an_error():
 
 
 def _track_names(tree):
-    return [track.find("Name/EffectiveName").get("Value") for track in tree.getroot().find("LiveSet/Tracks")]
+    return [
+        track.find("Name/EffectiveName").get("Value")
+        for track in tree.getroot().find("LiveSet/Tracks")
+    ]
 
 
 @pytest.mark.parametrize(

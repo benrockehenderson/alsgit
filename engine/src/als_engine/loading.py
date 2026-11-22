@@ -2,6 +2,7 @@
 
 import gzip
 from pathlib import Path
+
 from lxml import etree
 
 
