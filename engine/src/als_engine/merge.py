@@ -110,7 +110,7 @@ def merge(
             theirs=(
                 their_renames[track_id][1].name
                 if track_id in their_renames
-                # param change (could be multiple param changes so just use name instead of param value)
+                # param change: there may be several, so use the name, not a param value
                 else track.name
             ),
         )

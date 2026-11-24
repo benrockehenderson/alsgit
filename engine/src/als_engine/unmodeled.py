@@ -1,4 +1,4 @@
-"""Catch-all: find theirs' changes outside tracks and parameters, so merge never drops them (D5, D18)."""
+"""Catch-all: theirs' changes outside tracks and parameters, never dropped by merge (D5, D18)."""
 
 from lxml import etree
 

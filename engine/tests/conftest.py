@@ -9,7 +9,7 @@ from als_engine.loading import load_als
 
 @pytest.fixture
 def fake_set(tmp_path):
-    """Return a function that writes a tiny .als with MIDI tracks given as (id, name), and loads it."""
+    """Return a function that writes and loads a tiny .als with MIDI tracks given as (id, name)."""
 
     def make(filename: str, tracks: list[tuple[int, str]]):
         track_xml = "".join(
