@@ -1,10 +1,11 @@
 import gzip
+import io
 from pathlib import Path
 
 import pytest
 from lxml import etree
 
-from als_engine.loading import load_als, save_als
+from als_engine.loading import InvalidSetError, SetTooLargeError, load_als, save_als
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -18,8 +19,39 @@ def test_load_als_reads_base_fixture():
     assert root.find("LiveSet/NextPointeeId").get("Value") == "25863"
 
 
+def test_load_als_from_file_object_matches_path():
+    from_path = load_als(FIXTURES / "base.als")
+    from_object = load_als(io.BytesIO((FIXTURES / "base.als").read_bytes()))
+
+    assert etree.tostring(from_object, method="c14n") == etree.tostring(from_path, method="c14n")
+
+
+def test_load_als_accepts_set_exactly_at_limit():
+    gzipped = (FIXTURES / "base.als").read_bytes()
+    xml_size = len(gzip.decompress(gzipped))
+
+    tree = load_als(io.BytesIO(gzipped), max_xml_bytes=xml_size)
+
+    assert tree.getroot().tag == "Ableton"
+
+
+def test_load_als_rejects_set_one_byte_over_limit():
+    gzipped = (FIXTURES / "base.als").read_bytes()
+    xml_size = len(gzip.decompress(gzipped))
+
+    with pytest.raises(SetTooLargeError):
+        load_als(io.BytesIO(gzipped), max_xml_bytes=xml_size - 1)
+
+
+def test_load_als_rejects_gzip_bomb():
+    bomb = gzip.compress(b"\0" * 10_000_000)
+
+    with pytest.raises(SetTooLargeError):
+        load_als(io.BytesIO(bomb), max_xml_bytes=1_000_000)
+
+
 def test_load_als_rejects_non_gzip_file():
-    with pytest.raises(gzip.BadGzipFile):
+    with pytest.raises(InvalidSetError):
         load_als(FIXTURES / "README.md")
 
 
@@ -27,15 +59,54 @@ def test_load_als_rejects_gzip_that_is_not_xml(tmp_path):
     not_xml = tmp_path / "not_xml.als"
     not_xml.write_bytes(gzip.compress(b"this is not xml"))
 
-    with pytest.raises(etree.XMLSyntaxError):
+    with pytest.raises(InvalidSetError):
         load_als(not_xml)
+
+
+def test_load_als_rejects_empty_file():
+    with pytest.raises(InvalidSetError):
+        load_als(io.BytesIO(b""))
+
+
+def test_load_als_rejects_truncated_gzip():
+    gzipped = (FIXTURES / "base.als").read_bytes()
+
+    with pytest.raises(InvalidSetError):
+        load_als(io.BytesIO(gzipped[: len(gzipped) // 2]))
+
+
+def test_load_als_rejects_corrupt_gzip():
+    gzipped = (FIXTURES / "base.als").read_bytes()
+    corrupt = gzipped[:100] + b"\0" * 50 + gzipped[150:]
+
+    with pytest.raises(InvalidSetError):
+        load_als(io.BytesIO(corrupt))
+
+
+def test_load_als_rejects_xml_that_is_not_a_live_set():
+    with pytest.raises(InvalidSetError):
+        load_als(io.BytesIO(gzip.compress(b"<foo/>")))
+
+
+def test_load_als_keeps_original_error_as_cause():
+    with pytest.raises(InvalidSetError) as caught:
+        load_als(FIXTURES / "README.md")
+
+    assert isinstance(caught.value.__cause__, gzip.BadGzipFile)
+
+
+def test_load_als_does_not_wrap_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_als(tmp_path / "missing.als")
 
 
 def test_load_als_does_not_expand_entities(tmp_path):
     # Live never writes entities. Expanding them is how XXE and
     # "billion laughs" attacks work... the parser must leave them alone.
     with_entity = tmp_path / "entity.als"
-    with_entity.write_bytes(gzip.compress(b'<!DOCTYPE x [<!ENTITY s "expanded">]><x>&s;</x>'))
+    with_entity.write_bytes(
+        gzip.compress(b'<!DOCTYPE Ableton [<!ENTITY s "expanded">]><Ableton>&s;</Ableton>')
+    )
 
     root = load_als(with_entity).getroot()
 
@@ -47,7 +118,9 @@ def test_load_als_does_not_read_external_files(tmp_path):
     secret.write_text("TOP-SECRET")
     attack = tmp_path / "attack.als"
     attack.write_bytes(
-        gzip.compress(f'<!DOCTYPE x [<!ENTITY s SYSTEM "file://{secret}">]><x>&s;</x>'.encode())
+        gzip.compress(
+            f'<!DOCTYPE Ableton [<!ENTITY s SYSTEM "file://{secret}">]><Ableton>&s;</Ableton>'.encode()
+        )
     )
 
     root = load_als(attack).getroot()

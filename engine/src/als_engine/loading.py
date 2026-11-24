@@ -1,29 +1,59 @@
 """Read Ableton Live Set (.als) files into lxml trees, and write trees back to .als files."""
 
 import gzip
+import io
+import zlib
 from pathlib import Path
+from typing import BinaryIO
 
 from lxml import etree
 
 
-def load_als(path: str | Path) -> etree._ElementTree:
+class SetTooLargeError(ValueError):
+    pass
+
+
+class InvalidSetError(ValueError):
+    pass
+
+
+def load_als(
+    source: str | Path | BinaryIO, *, max_xml_bytes: int | None = None
+) -> etree._ElementTree:
     """Load an Ableton Live set's parsed tree.
 
     Args:
-        path: .als file, compressed xml
+        source: path to .als file or file object
+        max_xml_bytes: decompressed limit on the upload file
 
     Returns:
         ElementTree object that wraps document root
 
     Raises:
-        gzip.BadGzipFile: file isn't gzip
-        lxml.etree.XMLSyntaxError: gzip file isn't XML
-        FileNotFoundError: path DNE
+        SetTooLargeError: decompressed XML is over max_xml_bytes
+        InvalidSetError: not gzip, truncated or corrupt gzip, not XML, or root isn't Ableton
+        FileNotFoundError: source path doesn't exist
     """
     parser = etree.XMLParser(resolve_entities=False)
+    read_size = -1 if max_xml_bytes is None else max_xml_bytes + 1
 
-    with gzip.open(path) as file:
-        tree = etree.parse(file, parser=parser)
+    try:
+        with gzip.open(source) as file:
+            xml_bytes = file.read(read_size)
+    except (gzip.BadGzipFile, EOFError, zlib.error) as error:
+        raise InvalidSetError("Not a valid gzip file") from error
+
+    if max_xml_bytes is not None and len(xml_bytes) > max_xml_bytes:
+        raise SetTooLargeError(f"Set is over {max_xml_bytes} bytes when decompressed")
+
+    try:
+        tree = etree.parse(io.BytesIO(xml_bytes), parser=parser)
+    except etree.XMLSyntaxError as error:
+        raise InvalidSetError("Not valid XML") from error
+
+    if tree.getroot().tag != "Ableton":
+        raise InvalidSetError("Root element is not Ableton")
+
     return tree
 
 
