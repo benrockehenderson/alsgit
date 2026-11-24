@@ -2,7 +2,7 @@ import os
 
 from flask import Flask
 
-from alsgit_api import auth, commits, db, health, projects, storage
+from alsgit_api import auth, commits, db, health, merges, projects, storage
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -29,6 +29,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(auth.bp)
     app.register_blueprint(projects.bp)
     app.register_blueprint(commits.bp)
+    app.register_blueprint(merges.bp)
     app.register_error_handler(404, not_found)
     app.register_error_handler(413, too_large)
     return app
