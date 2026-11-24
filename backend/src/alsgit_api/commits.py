@@ -1,12 +1,15 @@
 import io
 import re
 
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, current_app, g, request, send_file
 from sqlalchemy import and_, literal, select, update
 from sqlalchemy.exc import IntegrityError
 
+from als_engine.diff import diff
 from als_engine.hashing import content_hash
 from als_engine.loading import InvalidSetError, SetTooLargeError, load_als
+from als_engine.tracks import read_tracks
+from als_engine.unmodeled import unmodeled_changes
 from als_engine.validate import validate
 from alsgit_api.auth import login_required
 from alsgit_api.db import get_session
@@ -25,6 +28,16 @@ def _clean_filename(name: str) -> str:
     name = name.replace("\\", "/").rsplit("/", 1)[-1]
     name = name.strip()[:MAX_PATH_LENGTH]
     return name or DEFAULT_PATH
+
+
+def _find_path_and_hash(db_session, project_id: int, commit_id: int):
+    stmt = (
+        select(CommitFile.path, Blob.hash)
+        .join(Blob, Blob.id == CommitFile.blob_id)
+        .join(Commit, Commit.id == CommitFile.commit_id)
+        .where(Commit.id == commit_id, Commit.project_id == project_id)
+    )
+    return db_session.execute(stmt).one_or_none()
 
 
 @bp.post("/projects/<int:project_id>/branches/<branch>/commits")
@@ -200,4 +213,90 @@ def get_history(project_id, branch):
             }
             for row in rows
         ]
+    }
+
+
+@bp.get("/projects/<int:project_id>/commits/<int:commit_id>/file")
+@login_required
+def get_file(project_id, commit_id):
+    get_project_or_404(project_id)
+    db_session = get_session()
+
+    row = _find_path_and_hash(db_session, project_id, commit_id)
+    if row is None:
+        return {"error": "commit not found"}, 404
+
+    data = get_storage().load(project_id, row.hash)
+
+    return send_file(io.BytesIO(data), as_attachment=True, download_name=row.path)
+
+
+@bp.get("/projects/<int:project_id>/commits/<int:commit_id>/diff")
+@login_required
+def get_diff(project_id, commit_id):
+    get_project_or_404(project_id)
+    db_session = get_session()
+
+    commit_path_and_hash = _find_path_and_hash(db_session, project_id, commit_id)
+    if commit_path_and_hash is None:
+        return {"error": "commit not found"}, 404
+    commit_hash = commit_path_and_hash.hash
+
+    stmt = select(CommitParent.parent_id).where(
+        CommitParent.commit_id == commit_id, CommitParent.position == 0
+    )
+
+    parent_id = db_session.scalar(stmt)
+
+    if parent_id is None:
+        return {"commit_id": commit_id, "base_id": None, "diff": None}
+
+    parent_hash = _find_path_and_hash(db_session, project_id, parent_id).hash
+
+    storage = get_storage()
+
+    parent_data = storage.load(project_id, parent_hash)
+    parent_tree = load_als(io.BytesIO(parent_data))
+
+    commit_data = storage.load(project_id, commit_hash)
+    commit_tree = load_als(io.BytesIO(commit_data))
+
+    changes = diff(parent_tree, commit_tree)
+
+    other = unmodeled_changes(parent_tree, parent_tree, commit_tree, changes)
+
+    tracks = read_tracks(commit_tree)
+
+    return {
+        "commit_id": commit_id,
+        "base_id": parent_id,
+        "diff": {
+            "tracks_added": [
+                {"id": track.id, "name": track.name, "kind": track.kind}
+                for track in changes.tracks_added.values()
+            ],
+            "tracks_deleted": [
+                {"id": track.id, "name": track.name, "kind": track.kind}
+                for track in changes.tracks_deleted.values()
+            ],
+            "tracks_renamed": [
+                {"id": track_id, "old_name": old.name, "new_name": new.name}
+                for track_id, (old, new) in changes.tracks_renamed.items()
+            ],
+            "parameters_changed": [
+                {
+                    "pointee_id": old.pointee_id,
+                    "name": old.tag,
+                    "track_id": new.track_id,
+                    "track_name": None if new.track_id is None else tracks[new.track_id].name,
+                    "old": old.value,
+                    "new": new.value,
+                }
+                for old, new in changes.parameters_changed.values()
+            ],
+            "other_changes": [
+                {"location": location, "old": base, "new": theirs}
+                for location, base, _ours, theirs in other
+            ],
+        },
     }
