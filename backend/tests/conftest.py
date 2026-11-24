@@ -33,12 +33,13 @@ def empty_tables():
 
 
 @pytest.fixture
-def app():
+def app(tmp_path):
     return create_app(
         {
             "TESTING": True,
             "SECRET_KEY": "test",
             "DATABASE_URL": TEST_DATABASE_URL,
+            "STORAGE_DIR": tmp_path / "storage",
         }
     )
 
