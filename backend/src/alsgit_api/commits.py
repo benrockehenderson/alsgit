@@ -30,7 +30,7 @@ def _clean_filename(name: str) -> str:
     return name or DEFAULT_PATH
 
 
-def _find_path_and_hash(db_session, project_id: int, commit_id: int):
+def find_path_and_hash(db_session, project_id: int, commit_id: int):
     stmt = (
         select(CommitFile.path, Blob.hash)
         .join(Blob, Blob.id == CommitFile.blob_id)
@@ -38,6 +38,16 @@ def _find_path_and_hash(db_session, project_id: int, commit_id: int):
         .where(Commit.id == commit_id, Commit.project_id == project_id)
     )
     return db_session.execute(stmt).one_or_none()
+
+
+def get_or_create_blob(db_session, project_id: int, blob_hash: str, size: int) -> Blob:
+    stmt = select(Blob).where(Blob.hash == blob_hash, Blob.project_id == project_id)
+    blob = db_session.scalar(stmt)
+    if blob is None:
+        blob = Blob(project_id=project_id, hash=blob_hash, size=size)
+        db_session.add(blob)
+        db_session.flush()
+    return blob
 
 
 @bp.post("/projects/<int:project_id>/branches/<branch>/commits")
@@ -111,14 +121,7 @@ def make_commit(project_id, branch):
             return {"error": "project already has commits, send parent_id"}, 409
 
     get_storage().save(project_id, blob_hash, data)
-
-    stmt = select(Blob).where(Blob.hash == blob_hash, Blob.project_id == project_id)
-    blob = db_session.scalar(stmt)
-
-    if blob is None:
-        blob = Blob(project_id=project_id, hash=blob_hash, size=blob_size)
-        db_session.add(blob)
-        db_session.flush()
+    blob = get_or_create_blob(db_session, project_id, blob_hash, blob_size)
 
     path = _clean_filename(file.filename)
 
@@ -222,7 +225,7 @@ def get_file(project_id, commit_id):
     get_project_or_404(project_id)
     db_session = get_session()
 
-    row = _find_path_and_hash(db_session, project_id, commit_id)
+    row = find_path_and_hash(db_session, project_id, commit_id)
     if row is None:
         return {"error": "commit not found"}, 404
 
@@ -237,7 +240,7 @@ def get_diff(project_id, commit_id):
     get_project_or_404(project_id)
     db_session = get_session()
 
-    commit_path_and_hash = _find_path_and_hash(db_session, project_id, commit_id)
+    commit_path_and_hash = find_path_and_hash(db_session, project_id, commit_id)
     if commit_path_and_hash is None:
         return {"error": "commit not found"}, 404
     commit_hash = commit_path_and_hash.hash
@@ -251,7 +254,7 @@ def get_diff(project_id, commit_id):
     if parent_id is None:
         return {"commit_id": commit_id, "base_id": None, "diff": None}
 
-    parent_hash = _find_path_and_hash(db_session, project_id, parent_id).hash
+    parent_hash = find_path_and_hash(db_session, project_id, parent_id).hash
 
     storage = get_storage()
 
