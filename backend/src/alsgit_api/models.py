@@ -1,6 +1,8 @@
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from alsgit_api.db import Base
@@ -75,3 +77,20 @@ class Branch(Base):
     head_commit_id: Mapped[int] = mapped_column(ForeignKey("commits.id"))
     __table_args__ = (UniqueConstraint("project_id", "name"),)
     head: Mapped["Commit"] = relationship()
+
+
+class Merge(Base):
+    __tablename__ = "merges"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), index=True)
+    base_commit_id: Mapped[int] = mapped_column(ForeignKey("commits.id"))
+    ours_commit_id: Mapped[int] = mapped_column(ForeignKey("commits.id"))
+    theirs_commit_id: Mapped[int] = mapped_column(ForeignKey("commits.id"))
+    target_branch_id: Mapped[int] = mapped_column(ForeignKey("branches.id"))
+    source_branch_id: Mapped[int] = mapped_column(ForeignKey("branches.id"))
+    status: Mapped[str]
+    conflicts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    resolutions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    merge_commit_id: Mapped[int | None] = mapped_column(ForeignKey("commits.id"))
