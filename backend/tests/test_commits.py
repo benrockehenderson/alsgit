@@ -3,8 +3,10 @@ import io
 from pathlib import Path
 
 import pytest
+from lxml import etree
 from sqlalchemy import create_engine, func, select, text
 
+from als_engine.loading import load_als
 from alsgit_api.db import get_session
 from alsgit_api.models import Blob, Branch, Commit, CommitFile, CommitParent
 
@@ -391,3 +393,251 @@ def test_history_non_member_gets_404(client, app, project):
 
 def test_history_requires_login(client):
     assert history(client, 1).status_code == 401
+
+
+def download(client, project_id, commit_id):
+    return client.get(f"/projects/{project_id}/commits/{commit_id}/file")
+
+
+def test_download_returns_uploaded_file(client, project):
+    upload(client, project, BASE)
+
+    response = download(client, project, 1)
+
+    assert response.status_code == 200
+    assert response.data == BASE
+    assert response.headers["Content-Disposition"] == "attachment; filename=song.als"
+    assert response.headers["Content-Type"] == "application/octet-stream"
+    assert "Content-Encoding" not in response.headers
+
+
+def test_download_uses_stored_non_ascii_name(client, project):
+    upload(client, project, BASE, filename="Café mix.als")
+
+    response = download(client, project, 1)
+
+    assert response.headers["Content-Disposition"] == (
+        "attachment; filename=\"Cafe mix.als\"; filename*=UTF-8''Caf%C3%A9%20mix.als"
+    )
+
+
+def test_download_returns_each_commits_own_file(client, project):
+    upload(client, project, BASE)
+    upload(client, project, PARAM_A, parent_id=1)
+
+    assert download(client, project, 1).data == BASE
+    assert download(client, project, 2).data == PARAM_A
+
+
+def test_download_of_revert_returns_first_upload_of_that_content(client, project):
+    regzipped = gzip.compress(gzip.decompress(BASE), mtime=0)
+    assert regzipped != BASE
+    upload(client, project, BASE)
+    upload(client, project, PARAM_A, parent_id=1)
+    upload(client, project, regzipped, parent_id=2)
+
+    response = download(client, project, 3)
+
+    assert response.status_code == 200
+    assert response.data == BASE
+
+
+def test_download_of_missing_commit_is_404(client, project):
+    upload(client, project, BASE)
+
+    response = download(client, project, 999)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "commit not found"}
+
+
+def test_download_of_commit_from_another_project_is_404(client, project):
+    other_project = create_project(client, "Winter track")
+    upload(client, other_project, BASE)
+
+    response = download(client, project, 1)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "commit not found"}
+
+
+def test_download_by_non_member_is_404(client, app, project):
+    upload(client, project, BASE)
+    other = app.test_client()
+    log_in(other, "alice@example.com")
+
+    response = download(other, project, 1)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "not found"}
+
+
+def test_download_requires_login(client):
+    assert download(client, 1, 1).status_code == 401
+
+
+ADD_TRACK_A = (FIXTURES / "add_track_a.als").read_bytes()
+RENAME_A = (FIXTURES / "rename_a.als").read_bytes()
+
+
+def diff_of(client, project_id, commit_id):
+    return client.get(f"/projects/{project_id}/commits/{commit_id}/diff")
+
+
+def edited_base(edit):
+    tree = load_als(io.BytesIO(BASE))
+    edit(tree.getroot())
+    return gzip.compress(etree.tostring(tree, encoding="UTF-8", xml_declaration=True))
+
+
+def no_changes(**overrides):
+    return {
+        "tracks_added": [],
+        "tracks_deleted": [],
+        "tracks_renamed": [],
+        "parameters_changed": [],
+        "other_changes": [],
+        **overrides,
+    }
+
+
+def test_diff_of_root_commit_has_no_base(client, project):
+    upload(client, project, BASE)
+
+    response = diff_of(client, project, 1)
+
+    assert response.status_code == 200
+    assert response.get_json() == {"commit_id": 1, "base_id": None, "diff": None}
+
+
+def test_diff_shows_parameter_change(client, project):
+    upload(client, project, BASE)
+    upload(client, project, PARAM_A, parent_id=1)
+
+    response = diff_of(client, project, 2)
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "commit_id": 2,
+        "base_id": 1,
+        "diff": no_changes(
+            parameters_changed=[
+                {
+                    "pointee_id": 15838,
+                    "name": "Volume",
+                    "track_id": 12,
+                    "track_name": "Drums",
+                    "old": "1",
+                    "new": "0.251188606",
+                }
+            ]
+        ),
+    }
+
+
+def test_diff_shows_added_track(client, project):
+    upload(client, project, BASE)
+    upload(client, project, ADD_TRACK_A, parent_id=1)
+
+    response = diff_of(client, project, 2)
+
+    assert response.get_json()["diff"] == no_changes(
+        tracks_added=[{"id": 14, "name": "Keys", "kind": "MidiTrack"}]
+    )
+
+
+def test_diff_shows_renamed_track(client, project):
+    upload(client, project, BASE)
+    upload(client, project, RENAME_A, parent_id=1)
+
+    response = diff_of(client, project, 2)
+
+    assert response.get_json()["diff"] == no_changes(
+        tracks_renamed=[{"id": 8, "old_name": "Vox", "new_name": "Lead Vox"}]
+    )
+
+
+def test_diff_compares_with_first_parent_not_root(client, project):
+    upload(client, project, BASE)
+    upload(client, project, PARAM_A, parent_id=1)
+    upload(client, project, RENAME_A, parent_id=2)
+
+    response = diff_of(client, project, 3)
+
+    body = response.get_json()
+    assert body["base_id"] == 2
+    assert body["diff"]["tracks_renamed"] == [{"id": 8, "old_name": "Vox", "new_name": "Lead Vox"}]
+    assert [(p["track_name"], p["old"], p["new"]) for p in body["diff"]["parameters_changed"]] == [
+        ("Drums", "0.251188606", "1")
+    ]
+
+
+def test_diff_of_main_track_parameter_has_no_track(client, project):
+    def faster(root):
+        root.find(".//AutomationTarget[@Id='8']").getparent().find("Manual").set("Value", "128")
+
+    upload(client, project, BASE)
+    upload(client, project, edited_base(faster), parent_id=1)
+
+    response = diff_of(client, project, 2)
+
+    assert response.get_json()["diff"] == no_changes(
+        parameters_changed=[
+            {
+                "pointee_id": 8,
+                "name": "Tempo",
+                "track_id": None,
+                "track_name": None,
+                "old": "120",
+                "new": "128",
+            }
+        ]
+    )
+
+
+def test_diff_reports_unmodeled_change(client, project):
+    def delay_vox(root):
+        root.find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value").set("Value", "20")
+
+    upload(client, project, BASE)
+    upload(client, project, edited_base(delay_vox), parent_id=1)
+
+    response = diff_of(client, project, 2)
+
+    assert response.get_json()["diff"] == no_changes(
+        other_changes=[
+            {"location": "track 8: /TrackDelay/Value", "old": 'Value="0"', "new": 'Value="20"'}
+        ]
+    )
+
+
+def test_diff_of_missing_commit_is_404(client, project):
+    response = diff_of(client, project, 999)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "commit not found"}
+
+
+def test_diff_of_commit_from_another_project_is_404(client, project):
+    other_project = create_project(client, "Winter track")
+    upload(client, other_project, BASE)
+
+    response = diff_of(client, project, 1)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "commit not found"}
+
+
+def test_diff_by_non_member_is_404(client, app, project):
+    upload(client, project, BASE)
+    other = app.test_client()
+    log_in(other, "alice@example.com")
+
+    response = diff_of(other, project, 1)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "not found"}
+
+
+def test_diff_requires_login(client):
+    assert diff_of(client, 1, 1).status_code == 401

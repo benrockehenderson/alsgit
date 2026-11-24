@@ -1,9 +1,10 @@
 from flask import Blueprint, abort, g, request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from alsgit_api.auth import login_required
 from alsgit_api.db import get_session
-from alsgit_api.models import Project, ProjectMember
+from alsgit_api.models import Project, ProjectMember, User
 
 bp = Blueprint(name="projects", import_name=__name__, url_prefix="/projects")
 
@@ -45,6 +46,32 @@ def list_projects():
 def get_project(project_id):
     project = get_project_or_404(project_id)
     return {"id": project.id, "name": project.name}
+
+
+@bp.post("/<int:project_id>/members")
+@login_required
+def add_member(project_id):
+    get_project_or_404(project_id)
+
+    data = request.get_json(silent=True)
+    email = data.get("email") if isinstance(data, dict) else None
+    if not isinstance(email, str) or not email.strip():
+        return {"error": "email is required"}, 400
+    email = email.strip().lower()
+
+    db_session = get_session()
+    user = db_session.scalar(select(User).where(User.email == email))
+    if user is None:
+        return {"error": "user not found"}, 404
+
+    db_session.add(ProjectMember(project_id=project_id, user_id=user.id))
+    try:
+        db_session.commit()
+    except IntegrityError:
+        db_session.rollback()
+        return {"error": "already a member"}, 409
+
+    return {"project_id": project_id, "user_id": user.id, "email": user.email}, 201
 
 
 def get_project_or_404(project_id):
