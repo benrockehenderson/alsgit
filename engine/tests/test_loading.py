@@ -5,7 +5,14 @@ from pathlib import Path
 import pytest
 from lxml import etree
 
-from als_engine.loading import InvalidSetError, SetTooLargeError, load_als, save_als
+from als_engine.hashing import content_hash
+from als_engine.loading import (
+    InvalidSetError,
+    SetTooLargeError,
+    dump_als,
+    load_als,
+    save_als,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -146,3 +153,11 @@ def test_save_als_never_overwrites(tmp_path):
 
     with pytest.raises(FileExistsError):
         save_als(tree, path)
+
+
+def test_dump_als_round_trip():
+    original = load_als(FIXTURES / "base.als")
+
+    reloaded = load_als(io.BytesIO(dump_als(original)))
+
+    assert content_hash(reloaded) == content_hash(original)

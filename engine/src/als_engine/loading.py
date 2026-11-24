@@ -67,7 +67,12 @@ def save_als(tree: etree._ElementTree, path: str | Path) -> None:
     Raises:
         FileExistsError: a file already exists at path (never overwrite)
     """
-    xml_bytes = etree.tostring(tree, encoding="UTF-8", xml_declaration=True)
+    data = dump_als(tree)
 
-    with gzip.open(path, "xb") as file:
-        file.write(xml_bytes)
+    with open(path, "xb") as file:
+        file.write(data)
+
+
+def dump_als(tree: etree._ElementTree) -> bytes:
+    xml_bytes = etree.tostring(tree, encoding="UTF-8", xml_declaration=True)
+    return gzip.compress(xml_bytes)
