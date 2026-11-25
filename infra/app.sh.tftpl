@@ -13,7 +13,7 @@ DATABASE_URL=postgresql+psycopg://${db_user}@${db_address}:5432/${db_name}?sslmo
 DB_SECRET_ARN=${db_secret_arn}
 STORAGE_BACKEND=s3
 S3_BUCKET=${bucket}
-AWS_REGION=${region}
+AWS_DEFAULT_REGION=${region}
 EOF
 umask 022
 
