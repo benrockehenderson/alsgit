@@ -20,7 +20,8 @@ def make_engine(url: str, secret_arn: str | None = None, **kwargs) -> Engine:
     @event.listens_for(engine, "do_connect")
     def use_current_password(dialect, conn_rec, cargs, cparams):
         secret = secrets.get_secret_value(SecretId=secret_arn)
-        cparams["password"] = json.loads(secret["SecretString"])["password"] #cparams is teh dict of settings sqlachl is about to connect with
+        #cparams is the dict of settings sqlalc is about to connect with
+        cparams["password"] = json.loads(secret["SecretString"])["password"] 
 
     return engine
 
