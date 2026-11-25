@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.13",
     "als-engine",
+    "boto3>=1.35",
     "flask>=3.0",
     "psycopg[binary]>=3.1",
     "python-dotenv>=1.0",
@@ -17,7 +18,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+server = [
+    "gunicorn>=23.0",
+]
 dev = [
+    "moto[s3]>=5.2",
     "pytest>=8.0",
     "ruff>=0.15",
 ]

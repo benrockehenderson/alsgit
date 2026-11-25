@@ -11,6 +11,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         SECRET_KEY=os.environ.get("SECRET_KEY"),
         DATABASE_URL=os.environ.get("DATABASE_URL"),
         STORAGE_DIR=os.environ.get("STORAGE_DIR"),
+        STORAGE_BACKEND=os.environ.get("STORAGE_BACKEND", "local"),
+        S3_BUCKET=os.environ.get("S3_BUCKET"),
         SESSION_COOKIE_SAMESITE="Lax",
         MAX_CONTENT_LENGTH=25 * 1024 * 1024,
         MAX_XML_BYTES=100 * 1024 * 1024,
@@ -20,8 +22,13 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY is not set")
-    if not app.config["STORAGE_DIR"]:
+    backend = app.config["STORAGE_BACKEND"]
+    if backend not in ("local", "s3"):
+        raise RuntimeError(f"STORAGE_BACKEND must be 'local' or 's3', got {backend!r}")
+    if backend == "local" and not app.config["STORAGE_DIR"]:
         raise RuntimeError("STORAGE_DIR is not set")
+    if backend == "s3" and not app.config["S3_BUCKET"]:
+        raise RuntimeError("S3_BUCKET is not set")
 
     db.init_db(app)
     storage.init_storage(app)
