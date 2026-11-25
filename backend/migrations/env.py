@@ -3,10 +3,10 @@ from logging.config import fileConfig
 
 from alembic import context
 from dotenv import load_dotenv
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import pool
 
 import alsgit_api.models  # noqa: F401
-from alsgit_api.db import Base
+from alsgit_api.db import Base, make_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -60,9 +60,9 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = make_engine(
+        config.get_main_option("sqlalchemy.url"),
+        os.environ.get("DB_SECRET_ARN"),
         poolclass=pool.NullPool,
     )
 

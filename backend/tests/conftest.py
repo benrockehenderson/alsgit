@@ -5,6 +5,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from dotenv import load_dotenv
+from moto import mock_aws
 from sqlalchemy import create_engine, text
 
 from alsgit_api import create_app
@@ -47,3 +48,13 @@ def app(tmp_path):
 @pytest.fixture
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture
+def aws(monkeypatch):
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    with mock_aws():
+        yield

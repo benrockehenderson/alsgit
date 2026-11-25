@@ -12,6 +12,10 @@ data "aws_ssm_parameter" "al2023_arm64" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 }
 
+data "aws_ecr_repository" "app" {
+  name = "alsgit"
+}
+
 data "aws_iam_policy_document" "ec2_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -47,9 +51,24 @@ data "aws_iam_policy_document" "app" {
   }
 
   statement {
-    sid       = "ReadDatabaseSecret"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_db_instance.main.master_user_secret[0].secret_arn]
+    sid     = "ReadAppSecrets"
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      aws_db_instance.main.master_user_secret[0].secret_arn,
+      aws_secretsmanager_secret.flask_secret_key.arn,
+    ]
+  }
+
+  statement {
+    sid       = "LogInToRegistry"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "PullAppImage"
+    actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    resources = [data.aws_ecr_repository.app.arn]
   }
 }
 
@@ -91,12 +110,29 @@ resource "aws_instance" "app" {
   iam_instance_profile        = aws_iam_instance_profile.app.name
   vpc_security_group_ids      = [aws_security_group.app.id]
   associate_public_ip_address = true
-  user_data                   = file("${path.module}/hello.sh")
   user_data_replace_on_change = true
 
+  user_data = templatefile("${path.module}/app.sh.tftpl", {
+    region         = data.aws_region.current.region
+    registry       = split("/", data.aws_ecr_repository.app.repository_url)[0]
+    image          = "${data.aws_ecr_repository.app.repository_url}:${var.image_tag}"
+    db_address     = aws_db_instance.main.address
+    db_name        = aws_db_instance.main.db_name
+    db_user        = aws_db_instance.main.username
+    db_secret_arn  = aws_db_instance.main.master_user_secret[0].secret_arn
+    secret_key_arn = aws_secretsmanager_secret.flask_secret_key.arn
+    bucket         = aws_s3_bucket.blobs.bucket
+  })
+
   metadata_options {
-    http_tokens = "required"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
   }
+
+  depends_on = [
+    aws_iam_role_policy.app,
+    aws_secretsmanager_secret_version.flask_secret_key,
+  ]
 
   root_block_device {
     encrypted = true

@@ -1,5 +1,8 @@
+import json
+
+import boto3
 from flask import current_app, g
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
@@ -7,8 +10,23 @@ class Base(DeclarativeBase):
     pass
 
 
+def make_engine(url: str, secret_arn: str | None = None, **kwargs) -> Engine:
+    engine = create_engine(url, **kwargs)
+    if secret_arn is None:
+        return engine
+
+    secrets = boto3.client("secretsmanager")
+
+    @event.listens_for(engine, "do_connect")
+    def use_current_password(dialect, conn_rec, cargs, cparams):
+        secret = secrets.get_secret_value(SecretId=secret_arn)
+        cparams["password"] = json.loads(secret["SecretString"])["password"] #cparams is teh dict of settings sqlachl is about to connect with
+
+    return engine
+
+
 def init_db(app):
-    engine = create_engine(app.config["DATABASE_URL"])
+    engine = make_engine(app.config["DATABASE_URL"], app.config.get("DB_SECRET_ARN"))
 
     make_session = sessionmaker(bind=engine)
     app.teardown_appcontext(close_session)

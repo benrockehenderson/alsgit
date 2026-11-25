@@ -10,6 +10,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY"),
         DATABASE_URL=os.environ.get("DATABASE_URL"),
+        DB_SECRET_ARN=os.environ.get("DB_SECRET_ARN"),
         STORAGE_DIR=os.environ.get("STORAGE_DIR"),
         STORAGE_BACKEND=os.environ.get("STORAGE_BACKEND", "local"),
         S3_BUCKET=os.environ.get("S3_BUCKET"),

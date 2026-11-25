@@ -1,23 +1,12 @@
 import boto3
 import pytest
 from botocore.exceptions import ClientError
-from moto import mock_aws
 
 from alsgit_api import create_app
 from alsgit_api.storage import LocalStorage, S3Storage, get_storage
 
 HASH = "a" * 64
 BUCKET = "test-blobs"
-
-
-@pytest.fixture
-def aws(monkeypatch):
-    monkeypatch.delenv("AWS_PROFILE", raising=False)
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
-    with mock_aws():
-        yield
 
 
 @pytest.fixture
