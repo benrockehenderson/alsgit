@@ -31,26 +31,25 @@ export default function App() {
   }, []);
 
   async function handleLogout() {
-  await fetch("/api/auth/logout", { method: "POST" });
-  setAuth({ kind: "loggedOut" });
-}
+    await fetch("/api/auth/logout", { method: "POST" });
+    setAuth({ kind: "loggedOut" });
+  }
 
   return (
     <>
       <h1>alsgit</h1>
       {auth.kind === "checking" && <p>Loading...</p>}
       {auth.kind === "loggedOut" && (
-        <LoginForm onLogin={(user) => setAuth({kind: "loggedIn", user})} />
+        <LoginForm onLogin={(user) => setAuth({ kind: "loggedIn", user })} />
       )}
       {auth.kind === "loggedIn" && (
         <>
-          <p> 
+          <p>
             Logged in as {auth.user.email} <button onClick={handleLogout}>Log out</button>
           </p>
-        <ProjectList />
-         </>
+          <ProjectList />
+        </>
       )}
-
     </>
   );
 }
