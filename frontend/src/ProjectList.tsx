@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import type { Project, ProjectList as ProjectListResponse } from "./api/types";
 
 type ResponseState =
@@ -38,7 +39,9 @@ export default function ProjectList() {
   return (
     <ul>
       {state.projects.map((project) => (
-        <li key={project.id}>{project.name}</li>
+        <li key={project.id}>
+          <Link to={`/projects/${project.id}`}>{project.name}</Link>
+        </li>
       ))}
     </ul>
   );
