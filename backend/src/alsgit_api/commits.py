@@ -71,9 +71,9 @@ def make_commit(project_id, branch):
         try:
             parent_id = int(request.form["parent_id"])
         except ValueError:
-            return {"error": "parent_id must be an integer"}, 400
+            return {"error": "parent_id must be a postive integer"}, 400
         if parent_id < 1:
-            return {"error": "parent_id must be an integer"}, 400
+            return {"error": "parent_id must be a positive integer"}, 400
 
     data = file.read()
 
