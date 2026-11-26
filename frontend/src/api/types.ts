@@ -43,6 +43,15 @@ export type History = {
   commits: HistoryCommit[];
 };
 
+export type Branch = {
+  name: string;
+  head_commit_id: number;
+};
+
+export type BranchList = {
+  branches: Branch[];
+};
+
 export type TrackSummary = {
   id: number;
   name: string;

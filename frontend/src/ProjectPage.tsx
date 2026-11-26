@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Project } from "./api/types";
+import BranchView from "./BranchView";
 
 type PageState =
   { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; project: Project };
@@ -41,7 +42,12 @@ export default function ProjectPage() {
       <Link to="/">All projects</Link>
       {state.kind === "loading" && <p>Loading…</p>}
       {state.kind === "error" && <p>{state.message}</p>}
-      {state.kind === "ready" && <h2>{state.project.name}</h2>}
+      {state.kind === "ready" && (
+        <>
+          <h2>{state.project.name}</h2>
+          <BranchView projectId={state.project.id} />
+        </>
+      )}
     </>
   );
 }

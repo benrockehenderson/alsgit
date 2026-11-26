@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import type { User } from "./api/types";
 import LoginForm from "./LoginForm";
+import NewProjectForm from "./NewProjectForm";
 import ProjectList from "./ProjectList";
 import ProjectPage from "./ProjectPage";
 
@@ -50,7 +51,15 @@ export default function App() {
             Logged in as {auth.user.email} <button onClick={handleLogout}>Log out</button>
           </p>
           <Routes>
-            <Route path="/" element={<ProjectList />} />
+            <Route
+              path="/"
+              element={
+                <>
+                  <NewProjectForm />
+                  <ProjectList />
+                </>
+              }
+            />
             <Route path="/projects/:projectId" element={<ProjectPage />} />
             <Route path="*" element={<p>Page not found</p>} />
           </Routes>

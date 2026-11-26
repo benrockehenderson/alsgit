@@ -167,6 +167,19 @@ def make_commit(project_id, branch):
     }, 201
 
 
+@bp.get("/projects/<int:project_id>/branches")
+@login_required
+def list_branches(project_id):
+    get_project_or_404(project_id)
+    stmt = select(Branch).where(Branch.project_id == project_id).order_by(Branch.id)
+    branches = get_session().scalars(stmt).all()
+    return {
+        "branches": [
+            {"name": branch.name, "head_commit_id": branch.head_commit_id} for branch in branches
+        ]
+    }
+
+
 @bp.get("/projects/<int:project_id>/branches/<branch>/commits")
 @login_required
 def get_history(project_id, branch):

@@ -395,6 +395,55 @@ def test_history_requires_login(client):
     assert history(client, 1).status_code == 401
 
 
+def branches(client, project_id):
+    return client.get(f"/projects/{project_id}/branches")
+
+
+def test_branches_lists_each_branch_with_its_head(client, project):
+    upload(client, project, BASE)
+    upload(client, project, PARAM_A, parent_id=1)
+    upload(client, project, PARAM_B, branch="alt", parent_id=1)
+
+    response = branches(client, project)
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "branches": [
+            {"name": "main", "head_commit_id": 2},
+            {"name": "alt", "head_commit_id": 3},
+        ]
+    }
+
+
+def test_branches_of_empty_project_is_empty_list(client, project):
+    assert branches(client, project).get_json() == {"branches": []}
+
+
+def test_branches_leaves_out_other_projects(client, project):
+    upload(client, project, BASE)
+    other_project = create_project(client, "Other")
+    upload(client, other_project, PARAM_A, branch="elsewhere")
+
+    names = [b["name"] for b in branches(client, project).get_json()["branches"]]
+
+    assert names == ["main"]
+
+
+def test_branches_non_member_gets_404(client, app, project):
+    upload(client, project, BASE)
+    other = app.test_client()
+    log_in(other, "alice@example.com")
+
+    response = branches(other, project)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "not found"}
+
+
+def test_branches_requires_login(client):
+    assert branches(client, 1).status_code == 401
+
+
 def download(client, project_id, commit_id):
     return client.get(f"/projects/{project_id}/commits/{commit_id}/file")
 
