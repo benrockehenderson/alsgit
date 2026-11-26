@@ -9,9 +9,11 @@ type HistoryState =
 export default function CommitHistory({
   projectId,
   branch,
+  headCommitId,
 }: {
   projectId: number;
   branch: string;
+  headCommitId: number;
 }) {
   const [state, setState] = useState<HistoryState>({ kind: "loading" });
 
@@ -37,7 +39,7 @@ export default function CommitHistory({
     return () => {
       ignore = true;
     };
-  }, [projectId, branch]);
+  }, [projectId, branch, headCommitId]);
 
   if (state.kind === "loading") return <p>Loading history…</p>;
   if (state.kind === "error") return <p>{state.message}</p>;
@@ -48,6 +50,8 @@ export default function CommitHistory({
           <strong>{commit.message}</strong> #{commit.id}
           <br />
           {commit.author}, {new Date(commit.created_at).toLocaleString()}
+          <br />
+          <a href={`/api/projects/${projectId}/commits/${commit.id}/file`}>Download</a>
         </li>
       ))}
     </ul>
