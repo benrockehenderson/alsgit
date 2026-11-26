@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import type { Project, ProjectList as ProjectListResponse } from "./api/types";
+
+type ResponseState =
+  { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; projects: Project[] };
+
+export default function ProjectList() {
+  const [state, setState] = useState<ResponseState>({ kind: "loading" });
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadProjects() {
+      try {
+        const response = await fetch("/api/projects");
+        if (!response.ok) {
+          const message = response.status === 401 ? "Please log in" : `HTTP ${response.status}`;
+          if (!ignore) setState({ kind: "error", message });
+          return;
+        }
+        const data: ProjectListResponse = await response.json();
+        if (!ignore) setState({ kind: "ready", projects: data.projects });
+      } catch {
+        if (!ignore) setState({ kind: "error", message: "Server unreachable" });
+      }
+    }
+
+    loadProjects();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  if (state.kind === "loading") return <p>Loading…</p>;
+  if (state.kind === "error") return <p>{state.message}</p>;
+  if (state.projects.length === 0) return <p>No projects yet</p>;
+
+  return (
+    <ul>
+      {state.projects.map((project) => (
+        <li key={project.id}>{project.name}</li>
+      ))}
+    </ul>
+  );
+}
