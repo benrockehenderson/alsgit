@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { History, HistoryCommit } from "./api/types";
+import DiffView from "./DiffView";
 
 type HistoryState =
   | { kind: "loading" }
@@ -16,6 +17,7 @@ export default function CommitHistory({
   headCommitId: number;
 }) {
   const [state, setState] = useState<HistoryState>({ kind: "loading" });
+  const [openDiffId, setOpenDiffId] = useState<number | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -51,7 +53,11 @@ export default function CommitHistory({
           <br />
           {commit.author}, {new Date(commit.created_at).toLocaleString()}
           <br />
-          <a href={`/api/projects/${projectId}/commits/${commit.id}/file`}>Download</a>
+          <a href={`/api/projects/${projectId}/commits/${commit.id}/file`}>Download</a>{" "}
+          <button onClick={() => setOpenDiffId(openDiffId === commit.id ? null : commit.id)}>
+            {openDiffId === commit.id ? "Hide changes" : "Show changes"}
+          </button>
+          {openDiffId === commit.id && <DiffView projectId={projectId} commitId={commit.id} />}
         </li>
       ))}
     </ul>

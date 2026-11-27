@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Branch, BranchList, NewCommit } from "./api/types";
 import CommitHistory from "./CommitHistory";
+import MergeForm from "./MergeForm";
 import UploadForm from "./UploadForm";
 
 type BranchesState =
@@ -75,6 +76,7 @@ export default function BranchView({ projectId }: { projectId: number }) {
           </option>
         ))}
       </select>
+
       <UploadForm
         projectId={projectId}
         branch={current.name}
@@ -82,6 +84,9 @@ export default function BranchView({ projectId }: { projectId: number }) {
         onUploaded={handleUploaded}
         onConflict={refresh}
       />
+      {state.branches.length >= 2 && (
+        <MergeForm projectId={projectId} branches={state.branches} onMerged={refresh} />
+      )}
       <CommitHistory
         projectId={projectId}
         branch={current.name}
