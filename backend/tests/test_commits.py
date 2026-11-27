@@ -226,7 +226,7 @@ def test_invalid_parent_id_is_rejected(client, project, parent_id):
     response = upload(client, project, BASE, parent_id=parent_id)
 
     assert response.status_code == 400
-    assert response.get_json() == {"error": "parent_id must be an integer"}
+    assert response.get_json() == {"error": "parent_id must be a positive integer"}
 
 
 @pytest.mark.parametrize(
