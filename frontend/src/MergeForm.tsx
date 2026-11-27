@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SubmitEvent } from "react";
+import { useNavigate } from "react-router";
 import type { ApiError, Branch, Merge } from "./api/types";
 
 function describe(merge: Merge, target: string): string {
@@ -24,6 +25,7 @@ export default function MergeForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +46,10 @@ export default function MergeForm({
       }
 
       const body: Merge = await res.json();
+      if (body.status === "open") {
+        navigate(`/projects/${projectId}/merges/${body.id}`);
+        return;
+      }
       setResult(describe(body, target));
       if (body.status === "done") onMerged();
     } catch {

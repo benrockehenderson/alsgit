@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import type { User } from "./api/types";
 import LoginForm from "./LoginForm";
+import MergeScreen from "./MergeScreen";
 import NewProjectForm from "./NewProjectForm";
 import ProjectList from "./ProjectList";
 import ProjectPage from "./ProjectPage";
@@ -61,6 +62,7 @@ export default function App() {
               }
             />
             <Route path="/projects/:projectId" element={<ProjectPage />} />
+            <Route path="/projects/:projectId/merges/:mergeId" element={<MergeScreen />} />
             <Route path="*" element={<p>Page not found</p>} />
           </Routes>
         </>
