@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from als_engine.hashing import content_hash
 from als_engine.loading import dump_als, load_als
-from als_engine.merge import merge
+from als_engine.merge import Conflict, merge
+from als_engine.parameters import read_parameters
+from als_engine.tracks import read_tracks
 from alsgit_api.auth import login_required
 from alsgit_api.commits import BRANCH_NAME, find_path_and_hash, get_or_create_blob
 from alsgit_api.db import get_session
@@ -84,6 +86,22 @@ def _parse_resolutions(
         resolutions_for_engine[(kind, key)] = side
         resolutions_for_db.append({"kind": kind, "key": key, "side": side})
     return resolutions_for_db, resolutions_for_engine
+
+
+def _conflicts_for_db(
+    conflicts: tuple[Conflict, ...], tree: etree._ElementTree
+) -> list[dict[str, Any]]:
+    parameters = read_parameters(tree)
+    tracks = read_tracks(tree)
+    rows = []
+    for conflict in conflicts:
+        row = asdict(conflict)
+        if conflict.kind == "parameter":
+            parameter = parameters[conflict.key]
+            track = "Main" if parameter.track_id is None else tracks[parameter.track_id].name
+            row["label"] = f"{track}: {parameter.tag}"
+        rows.append(row)
+    return rows
 
 
 def _move_branch(db_session: Session, branch_id: int, expected_head: int, new_head: int) -> bool:
@@ -191,7 +209,7 @@ def start_merge(project_id):
         except ValueError:
             db_session.rollback()
             return {"error": "merged set failed validation"}, 422
-        merge_row.conflicts = [asdict(conflict) for conflict in result.conflicts]
+        merge_row.conflicts = _conflicts_for_db(result.conflicts, ours_tree)
         if result.tree is not None and not _write_merge_commit(
             db_session, merge_row, result.tree, g.user.id
         ):

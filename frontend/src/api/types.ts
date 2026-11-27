@@ -103,6 +103,7 @@ export type Conflict = {
   base: string | null;
   ours: string | null;
   theirs: string | null;
+  label?: string;
 };
 
 export type Resolution = {
