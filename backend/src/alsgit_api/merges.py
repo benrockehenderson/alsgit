@@ -100,6 +100,7 @@ def _conflicts_for_db(
             parameter = parameters[conflict.key]
             track = "Main" if parameter.track_id is None else tracks[parameter.track_id].name
             row["label"] = f"{track}: {parameter.tag}"
+            row["tag"] = parameter.tag
         rows.append(row)
     return rows
 

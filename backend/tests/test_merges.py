@@ -294,6 +294,7 @@ def test_conflicting_merge_is_stored_open_and_writes_nothing(client, app, confli
                 "ours": "0.5011872053",
                 "theirs": "0.251188606",
                 "label": "Bass: Volume",
+                "tag": "Volume",
             }
         ],
         "resolutions": [],

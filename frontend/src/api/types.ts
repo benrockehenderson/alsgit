@@ -104,6 +104,7 @@ export type Conflict = {
   ours: string | null;
   theirs: string | null;
   label?: string;
+  tag?: string;
 };
 
 export type Resolution = {
