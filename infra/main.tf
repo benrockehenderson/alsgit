@@ -89,13 +89,9 @@ resource "aws_security_group" "app" {
   vpc_id      = aws_vpc.main.id
 }
 
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
-}
-
 resource "aws_vpc_security_group_ingress_rule" "app_http" {
   security_group_id = aws_security_group.app.id
-  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
+  cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80

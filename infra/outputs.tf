@@ -3,7 +3,11 @@ output "instance_id" {
 }
 
 output "app_url" {
-  value = "https://${aws_cloudfront_distribution.app.domain_name}"
+  value = "http://${aws_instance.app.public_ip}"
+}
+
+output "https_url" {
+  value = aws_apigatewayv2_api.app.api_endpoint
 }
 
 output "db_address" {
