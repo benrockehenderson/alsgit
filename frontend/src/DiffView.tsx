@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CommitDiff } from "./api/types";
+import { formatValue } from "./formatValue";
 
 type DiffState =
   { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; result: CommitDiff };
@@ -31,7 +32,7 @@ export default function DiffView({ projectId, commitId }: { projectId: number; c
   }, [projectId, commitId]);
 
   if (state.kind === "loading") return <p>Loading changes...</p>;
-  if (state.kind === "error") return <p>{state.message}</p>;
+  if (state.kind === "error") return <p className="error">{state.message}</p>;
   if (state.result.diff === null) return <p>First commit: nothing to compare</p>;
 
   const diff = state.result.diff;
@@ -47,29 +48,30 @@ export default function DiffView({ projectId, commitId }: { projectId: number; c
   return (
     <>
       <p>Changes since #{state.result.base_id}:</p>
-      <ul>
+      <ul className="diff">
         {diff.tracks_added.map((track) => (
-          <li key={`added-${track.id}`}>
+          <li className="added" key={`added-${track.id}`}>
             Added {track.kind} track {track.name}
           </li>
         ))}
         {diff.tracks_renamed.map((rename) => (
-          <li key={`renamed-${rename.id}`}>
+          <li className="renamed" key={`renamed-${rename.id}`}>
             Renamed {rename.old_name} to {rename.new_name}
           </li>
         ))}
         {diff.tracks_deleted.map((track) => (
-          <li key={`deleted-${track.id}`}>
+          <li className="deleted" key={`deleted-${track.id}`}>
             Deleted {track.kind} track {track.name}
           </li>
         ))}
         {diff.parameters_changed.map((param) => (
-          <li key={`param-${param.pointee_id}`}>
-            {param.track_name ?? "Main"}: {param.name} changed from {param.old} to {param.new}
+          <li className="param" key={`param-${param.pointee_id}`}>
+            {param.track_name ?? "Main"}: {param.name} {formatValue(param.name, param.old)} →{" "}
+            {formatValue(param.name, param.new)}
           </li>
         ))}
         {diff.other_changes.map((change) => (
-          <li key={`other-${change.location}`}>
+          <li className="other" key={`other-${change.location}`}>
             {change.location}: {change.old ?? "(none)"} to {change.new ?? "(none)"}
           </li>
         ))}

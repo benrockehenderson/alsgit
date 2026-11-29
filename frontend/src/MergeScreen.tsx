@@ -1,12 +1,19 @@
 import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import type { ApiError, Merge, Side, Conflict } from "./api/types";
+import { formatValue } from "./formatValue";
 
 type ScreenState =
   { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; merge: Merge };
 
 function conflictId(conflict: Conflict): string {
   return `${conflict.kind}:${conflict.key}`;
+}
+
+function showValue(conflict: Conflict, raw: string | null, missing: string): string {
+  if (raw === null) return missing;
+  if (conflict.kind !== "parameter") return raw;
+  return formatValue(conflict.tag, raw);
 }
 
 function conflictTitle(conflict: Conflict): string {
@@ -51,7 +58,7 @@ export default function MergeScreen() {
   }, [projectId, mergeId]);
 
   if (state.kind === "loading") return <p>Loading merge...</p>;
-  if (state.kind === "error") return <p>{state.message}</p>;
+  if (state.kind === "error") return <p className="error">{state.message}</p>;
   const { merge } = state;
   if (merge.status === "stale") {
     return (
@@ -111,35 +118,38 @@ export default function MergeScreen() {
       <h3>
         Merge #{merge.id}: #{merge.theirs_id} into #{merge.ours_id} (base #{merge.base_id})
       </h3>
-      <ul>
+      <ul className="conflicts">
         {merge.conflicts.map((conflict) => {
           const id = conflictId(conflict);
           return (
             <li key={id}>
-              <strong>{conflictTitle(conflict)}</strong>
-              <br />
-              Base: {conflict.base ?? "(none)"}
-              <br />
-              <label>
-                <input
-                  type="radio"
-                  name={id}
-                  checked={choices[id] === "ours"}
-                  onChange={() => choose(conflict, "ours")}
-                />
-                Ours: {conflict.ours ?? "(deleted)"}
-              </label>
-              <br />
-              <label>
-                <input
-                  type="radio"
-                  name={id}
-                  checked={choices[id] === "theirs"}
-                  disabled={conflict.kind === "unmodeled"}
-                  onChange={() => choose(conflict, "theirs")}
-                />
-                Theirs: {conflict.theirs ?? "(deleted)"}
-              </label>
+              <div className="conflict-head">
+                <strong>{conflictTitle(conflict)}</strong>
+                <span className="base">Base {showValue(conflict, conflict.base, "(none)")}</span>
+              </div>
+              <div className="sides">
+                <label>
+                  <input
+                    type="radio"
+                    name={id}
+                    checked={choices[id] === "ours"}
+                    onChange={() => choose(conflict, "ours")}
+                  />
+                  <span className="side">Ours</span>
+                  <span className="value">{showValue(conflict, conflict.ours, "(deleted)")}</span>
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name={id}
+                    checked={choices[id] === "theirs"}
+                    disabled={conflict.kind === "unmodeled"}
+                    onChange={() => choose(conflict, "theirs")}
+                  />
+                  <span className="side">Theirs</span>
+                  <span className="value">{showValue(conflict, conflict.theirs, "(deleted)")}</span>
+                </label>
+              </div>
             </li>
           );
         })}
@@ -147,7 +157,7 @@ export default function MergeScreen() {
       <button type="button" onClick={handleFinish} disabled={!allChosen || saving}>
         {saving ? "Merging..." : "Finish Merge"}
       </button>
-      {saveError && <p>{saveError}</p>}
+      {saveError && <p className="error">{saveError}</p>}
     </>
   );
 }
