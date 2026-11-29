@@ -1,3 +1,5 @@
+import os
+
 import boto3
 import pytest
 from botocore.exceptions import ClientError
@@ -79,7 +81,14 @@ def test_app_storage_uses_storage_dir(app):
 
 
 def test_app_uses_s3_when_configured(aws):
-    app = create_app({"SECRET_KEY": "test", "STORAGE_BACKEND": "s3", "S3_BUCKET": BUCKET})
+    app = create_app(
+        {
+            "SECRET_KEY": "test",
+            "DATABASE_URL": os.environ["TEST_DATABASE_URL"],
+            "STORAGE_BACKEND": "s3",
+            "S3_BUCKET": BUCKET,
+        }
+    )
     with app.app_context():
         assert isinstance(get_storage(), S3Storage)
 
