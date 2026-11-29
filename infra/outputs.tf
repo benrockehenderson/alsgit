@@ -3,7 +3,7 @@ output "instance_id" {
 }
 
 output "app_url" {
-  value = "http://${aws_instance.app.public_ip}"
+  value = "https://${aws_cloudfront_distribution.app.domain_name}"
 }
 
 output "db_address" {

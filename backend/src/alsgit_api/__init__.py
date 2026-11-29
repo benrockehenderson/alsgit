@@ -15,6 +15,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         STORAGE_BACKEND=os.environ.get("STORAGE_BACKEND", "local"),
         S3_BUCKET=os.environ.get("S3_BUCKET"),
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1",
         MAX_CONTENT_LENGTH=25 * 1024 * 1024,
         MAX_XML_BYTES=100 * 1024 * 1024,
     )
