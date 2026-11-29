@@ -74,5 +74,6 @@ def save_als(tree: etree._ElementTree, path: str | Path) -> None:
 
 
 def dump_als(tree: etree._ElementTree) -> bytes:
+    # turn tree into bytes
     xml_bytes = etree.tostring(tree, encoding="UTF-8", xml_declaration=True)
     return gzip.compress(xml_bytes)
