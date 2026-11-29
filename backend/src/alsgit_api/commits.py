@@ -9,7 +9,8 @@ from als_engine.diff import diff
 from als_engine.hashing import content_hash
 from als_engine.loading import InvalidSetError, SetTooLargeError, load_als
 from als_engine.tracks import read_tracks
-from als_engine.unmodeled import unmodeled_changes
+
+# from als_engine.unmodeled import unmodeled_changes
 from als_engine.validate import validate
 from alsgit_api.auth import login_required
 from alsgit_api.db import get_session
@@ -94,12 +95,10 @@ def make_commit(project_id, branch):
         return {"error": "invalid set file"}, 400
 
     if parent_id is not None:
-        parent_commit = db_session.get(Commit, parent_id)
-        if parent_commit is None or parent_commit.project_id != project_id:
+        parent_file = find_path_and_hash(db_session, project_id, parent_id)
+        if parent_file is None:
             return {"error": "parent commit not found"}, 400
-        parent_blob_id = parent_commit.files[0].blob_id
-        parent_blob = db_session.get(Blob, parent_blob_id)
-        if parent_blob.hash == blob_hash:
+        if parent_file.hash == blob_hash:
             return {"error": "no changes since parent commit"}, 400
 
     branch_stmt = select(Branch).where(Branch.name == branch, Branch.project_id == project_id)
@@ -279,7 +278,7 @@ def get_diff(project_id, commit_id):
 
     changes = diff(parent_tree, commit_tree)
 
-    other = unmodeled_changes(parent_tree, parent_tree, commit_tree, changes)
+    # other = unmodeled_changes(parent_tree, parent_tree, commit_tree, changes)
 
     tracks = read_tracks(commit_tree)
 
@@ -310,9 +309,10 @@ def get_diff(project_id, commit_id):
                 }
                 for old, new in changes.parameters_changed.values()
             ],
-            "other_changes": [
-                {"location": location, "old": base, "new": theirs}
-                for location, base, _ours, theirs in other
-            ],
+            "other_changes": [],
+            # "other_changes": [
+            #     {"location": location, "old": base, "new": theirs}
+            #     for location, base, _ours, theirs in other
+            # ],
         },
     }
