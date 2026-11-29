@@ -9,6 +9,8 @@ CLAUDE.md
 infra
 docker
 storage
+frontend/node_modules
+frontend/dist
 **/__pycache__
 **/*.pyc
 **/*.egg-info
