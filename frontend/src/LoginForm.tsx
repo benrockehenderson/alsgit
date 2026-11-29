@@ -2,7 +2,13 @@ import { useState } from "react";
 import type { SubmitEvent } from "react";
 import type { ApiError, User } from "./api/types";
 
-export default function LoginForm({ onLogin }: { onLogin: (user: User) => void }) {
+export default function LoginForm({
+  onLogin,
+  onShowRegister,
+}: {
+  onLogin: (user: User) => void;
+  onShowRegister: () => void;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +39,9 @@ export default function LoginForm({ onLogin }: { onLogin: (user: User) => void }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="login" onSubmit={handleSubmit}>
+      <h3>Log in to alsgit</h3>
+      <p className="lede">Version control for Ableton Live Sets.</p>
       <label htmlFor="email">Email</label>
       <input
         id="email"
@@ -51,7 +59,10 @@ export default function LoginForm({ onLogin }: { onLogin: (user: User) => void }
       <button type="submit" disabled={submitting}>
         Log in
       </button>
-      {error && <p>{error}</p>}
+      {error && <p className="error">{error}</p>}
+      <button type="button" className="link" onClick={onShowRegister}>
+        No account? Create one
+      </button>
     </form>
   );
 }

@@ -6,11 +6,13 @@ import MergeScreen from "./MergeScreen";
 import NewProjectForm from "./NewProjectForm";
 import ProjectList from "./ProjectList";
 import ProjectPage from "./ProjectPage";
+import RegisterForm from "./RegisterForm";
 
 type AuthState = { kind: "checking" } | { kind: "loggedOut" } | { kind: "loggedIn"; user: User };
 
 export default function App() {
   const [auth, setAuth] = useState<AuthState>({ kind: "checking" });
+  const [registering, setRegistering] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -41,32 +43,55 @@ export default function App() {
 
   return (
     <>
-      <h1>alsgit</h1>
-      {auth.kind === "checking" && <p>Loading...</p>}
-      {auth.kind === "loggedOut" && (
-        <LoginForm onLogin={(user) => setAuth({ kind: "loggedIn", user })} />
-      )}
-      {auth.kind === "loggedIn" && (
-        <>
+      <header>
+        <h1>alsgit</h1>
+        {auth.kind === "loggedIn" && (
           <p>
             Logged in as {auth.user.email} <button onClick={handleLogout}>Log out</button>
           </p>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <>
-                  <NewProjectForm />
-                  <ProjectList />
-                </>
-              }
-            />
-            <Route path="/projects/:projectId" element={<ProjectPage />} />
-            <Route path="/projects/:projectId/merges/:mergeId" element={<MergeScreen />} />
-            <Route path="*" element={<p>Page not found</p>} />
-          </Routes>
-        </>
-      )}
+        )}
+      </header>
+      <main>
+        {auth.kind === "checking" && <p>Loading...</p>}
+        {auth.kind === "loggedOut" && !registering && (
+          <LoginForm
+            onLogin={(user) => setAuth({ kind: "loggedIn", user })}
+            onShowRegister={() => setRegistering(true)}
+          />
+        )}
+        {auth.kind === "loggedOut" && registering && (
+          <RegisterForm
+            onLogin={(user) => {
+              setRegistering(false);
+              setAuth({ kind: "loggedIn", user });
+            }}
+            onShowLogin={() => setRegistering(false)}
+          />
+        )}
+        {auth.kind === "loggedIn" && (
+          <>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <>
+                    <section className="hero">
+                      <h2>Projects</h2>
+                      <p>A project holds every version, branch and merge of one Live Set.</p>
+                    </section>
+                    <NewProjectForm />
+                    <h3 className="section">Your projects</h3>
+                    <ProjectList />
+                  </>
+                }
+              />
+              <Route path="/projects/:projectId" element={<ProjectPage />} />
+              <Route path="/projects/:projectId/merges/:mergeId" element={<MergeScreen />} />
+              <Route path="*" element={<p>Page not found</p>} />
+            </Routes>
+          </>
+        )}
+      </main>
     </>
   );
 }
