@@ -46,7 +46,7 @@ export default function BranchView({ projectId }: { projectId: number }) {
   }
 
   if (state.kind === "loading") return <p>Loading branches…</p>;
-  if (state.kind === "error") return <p>{state.message}</p>;
+  if (state.kind === "error") return <p className="error">{state.message}</p>;
   if (state.branches.length === 0)
     return (
       <>
@@ -77,16 +77,18 @@ export default function BranchView({ projectId }: { projectId: number }) {
         ))}
       </select>
 
-      <UploadForm
-        projectId={projectId}
-        branch={current.name}
-        parentId={current.head_commit_id}
-        onUploaded={handleUploaded}
-        onConflict={refresh}
-      />
-      {state.branches.length >= 2 && (
-        <MergeForm projectId={projectId} branches={state.branches} onMerged={refresh} />
-      )}
+      <div className="actions">
+        <UploadForm
+          projectId={projectId}
+          branch={current.name}
+          parentId={current.head_commit_id}
+          onUploaded={handleUploaded}
+          onConflict={refresh}
+        />
+        {state.branches.length >= 2 && (
+          <MergeForm projectId={projectId} branches={state.branches} onMerged={refresh} />
+        )}
+      </div>
       <CommitHistory
         projectId={projectId}
         branch={current.name}

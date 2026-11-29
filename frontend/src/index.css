@@ -1,0 +1,683 @@
+:root {
+  --text: #111;
+  --muted: #666;
+  --bg: #fff;
+  --panel: #f0f0f0;
+  --line: #d4d4d4;
+  --accent: #ff5a36;
+  --action: #1f2bff;
+  --green: #bff5c9;
+  --pink: #ffcdd4;
+  --yellow: #ffe27a;
+  --blue: #c6d3ff;
+  --lilac: #ddc9ff;
+  --error: #b3001b;
+  --error-bg: #ffe6ea;
+  --ok: #0b6b2b;
+  --ok-bg: #dcf7e3;
+  --width: 64rem;
+
+  color-scheme: light;
+  font-family: "Jost", "Avenir Next", Avenir, system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 4.25rem;
+  padding: 0.75rem 2.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+header h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+header h1::before {
+  content: "";
+  width: 1.9rem;
+  height: 1.9rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23111' d='M2 1h5v22H2zM17 1h5v16H7v-5h10z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: rotate(20deg);
+}
+
+header p {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+header button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 500;
+}
+
+header button:hover:not(:disabled) {
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+main {
+  max-width: calc(var(--width) + 3rem);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 5rem;
+}
+
+h2 {
+  margin: 0.5rem 0 1.5rem;
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0.5rem 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+main > a:first-child {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+main > a:first-child::before {
+  content: "← ";
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a[href$="/file"],
+::file-selector-button {
+  display: inline-block;
+  padding: 0.55rem 1.2rem;
+  border: 2px solid var(--text);
+  border-radius: 0;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+a[href$="/file"]:hover,
+::file-selector-button:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+button:disabled {
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.commits button,
+.commits a[href$="/file"] {
+  padding: 0.3rem 0.8rem;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:not([type="radio"]),
+select {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: var(--bg);
+}
+
+input[type="file"] {
+  padding: 0.35rem;
+  border-style: dashed;
+}
+
+::file-selector-button {
+  font: inherit;
+  font-weight: 700;
+  margin-right: 1rem;
+  padding: 0.35rem 0.9rem;
+}
+
+label {
+  margin-top: 0.4rem;
+  font-weight: 500;
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  align-content: start;
+  max-width: 36rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  background: var(--panel);
+}
+
+form > button {
+  justify-self: start;
+  margin-top: 0.8rem;
+}
+
+form > h3,
+label[for="merge-source"] {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+form.login {
+  max-width: 26rem;
+  margin: 4rem auto;
+  padding: 2rem;
+}
+
+form.login > h3 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+form.login > .lede {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+
+form.login > button[type="submit"] {
+  justify-self: stretch;
+}
+
+form > button.link {
+  margin-top: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+form > button.link:hover:not(:disabled) {
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+}
+
+.actions form {
+  max-width: none;
+  margin: 0;
+}
+
+form:has(#member-email) {
+  margin-top: 2.5rem;
+}
+
+:is(form:has(input[type="file"]), form:has(#merge-source), form:has(#member-email))
+  > button[type="submit"]:not(:disabled) {
+  border-color: var(--action);
+  background: var(--action);
+}
+
+:is(form:has(input[type="file"]), form:has(#merge-source), form:has(#member-email))
+  > button[type="submit"]:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+label[for="branch"] {
+  display: block;
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#branch {
+  width: auto;
+  min-width: 14rem;
+  border: 2px solid var(--text);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.error,
+.notice {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid currentColor;
+  font-weight: 500;
+}
+
+.error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+.notice {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.projects a {
+  display: flex;
+  align-items: flex-end;
+  min-height: 8rem;
+  padding: 1.25rem;
+  background: var(--blue);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.hero {
+  margin: 1.5rem 0 2rem;
+}
+
+.hero h2 {
+  margin: 0 0 0.5rem;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+label[for="project-name"] {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+h3.section {
+  margin: 3rem 0 1.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.6rem;
+}
+
+h3.section + .projects {
+  margin-top: 0;
+}
+
+.projects li:nth-child(5n + 2) a {
+  background: var(--yellow);
+}
+
+.projects li:nth-child(5n + 3) a {
+  background: var(--green);
+}
+
+.projects li:nth-child(5n + 4) a {
+  background: var(--pink);
+}
+
+.projects li:nth-child(5n + 5) a {
+  background: var(--lilac);
+}
+
+.projects li > a:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.empty > p {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+.empty ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.empty li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 14rem;
+  padding: 1.5rem;
+  background: var(--blue);
+  counter-increment: step;
+}
+
+.empty li:nth-child(2) {
+  background: var(--yellow);
+}
+
+.empty li:nth-child(3) {
+  background: var(--green);
+}
+
+.empty li::before {
+  content: counter(step, decimal-leading-zero);
+  margin-bottom: 3.5rem;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.empty strong {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.commits {
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.commits > li {
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.commits > li > strong {
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+.commits .meta {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.commits > li > a,
+.commits > li > button {
+  margin-right: 0.5rem;
+}
+
+.commits > li > p {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.diff {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+}
+
+.diff li {
+  margin-bottom: 2px;
+  padding: 0.45rem 0.8rem;
+  border-left: 6px solid transparent;
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff .added {
+  border-color: #2fbf55;
+  background: var(--green);
+}
+
+.diff .deleted {
+  border-color: #e0475f;
+  background: var(--pink);
+}
+
+.diff .renamed {
+  border-color: #d9a400;
+  background: var(--yellow);
+}
+
+.diff .param {
+  border-color: #4b6bff;
+  background: var(--blue);
+}
+
+.diff .other {
+  border-color: #8a5cf0;
+  background: var(--lilac);
+  font-size: 0.9rem;
+  word-break: break-all;
+}
+
+main > h3 {
+  margin: 0.5rem 0 1.5rem;
+  font-size: 2rem;
+  letter-spacing: -0.01em;
+}
+
+.conflicts {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.conflicts > li {
+  padding: 1.25rem 1.25rem 1.25rem 1.1rem;
+  border-left: 5px solid var(--accent);
+  background: var(--panel);
+}
+
+.conflict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.conflict-head strong {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.conflict-head .base {
+  padding: 0.15rem 0.55rem;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.sides label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "radio side"
+    "radio value";
+  align-items: center;
+  column-gap: 0.85rem;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+
+.sides label:hover {
+  border-color: var(--text);
+}
+
+.sides input[type="radio"] {
+  grid-area: radio;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.sides .side {
+  grid-area: side;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.sides .value {
+  grid-area: value;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sides label:has(input:checked) {
+  border-color: var(--text);
+}
+
+.sides label:first-child:has(input:checked) {
+  background: var(--blue);
+}
+
+.sides label:last-child:has(input:checked) {
+  background: var(--lilac);
+}
+
+.sides label:has(input:checked) .side {
+  color: var(--text);
+}
+
+.sides label:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sides label:has(input:disabled):hover {
+  border-color: var(--line);
+}
+
+.conflicts + button {
+  padding: 0.8rem 2rem;
+  font-size: 1.1rem;
+}
+
+main > a[href$="/file"] {
+  margin-top: 1rem;
+  padding: 0.8rem 2rem;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 40rem) {
+  :root {
+    font-size: 16px;
+  }
+
+  header {
+    padding: 0.75rem 1.5rem;
+  }
+
+  h2 {
+    font-size: 2.2rem;
+  }
+}

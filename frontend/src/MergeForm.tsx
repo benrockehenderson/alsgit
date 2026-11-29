@@ -80,8 +80,8 @@ export default function MergeForm({
       <button type="submit" disabled={submitting}>
         {submitting ? "Merging…" : "Merge"}
       </button>
-      {error && <p>{error}</p>}
-      {result && <p>{result}</p>}
+      {error && <p className="error">{error}</p>}
+      {result && <p className="notice">{result}</p>}
     </form>
   );
 }

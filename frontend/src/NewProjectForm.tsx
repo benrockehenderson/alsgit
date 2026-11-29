@@ -45,7 +45,7 @@ export default function NewProjectForm() {
       <button type="submit" disabled={submitting}>
         Create
       </button>
-      {error && <p>{error}</p>}
+      {error && <p className="error">{error}</p>}
     </form>
   );
 }

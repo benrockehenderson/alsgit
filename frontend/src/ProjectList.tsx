@@ -33,11 +33,30 @@ export default function ProjectList() {
   }, []);
 
   if (state.kind === "loading") return <p>Loading…</p>;
-  if (state.kind === "error") return <p>{state.message}</p>;
-  if (state.projects.length === 0) return <p>No projects yet</p>;
+  if (state.kind === "error") return <p className="error">{state.message}</p>;
+  if (state.projects.length === 0)
+    return (
+      <div className="empty">
+        <p>No projects yet. Here's how it works:</p>
+        <ol>
+          <li>
+            <strong>Create a project</strong>
+            Name it after the track you're working on.
+          </li>
+          <li>
+            <strong>Upload a Live Set</strong>
+            Every upload is saved as a version you can download again.
+          </li>
+          <li>
+            <strong>Branch and merge</strong>
+            Try an idea on a branch, then merge it back into main.
+          </li>
+        </ol>
+      </div>
+    );
 
   return (
-    <ul>
+    <ul className="projects">
       {state.projects.map((project) => (
         <li key={project.id}>
           <Link to={`/projects/${project.id}`}>{project.name}</Link>

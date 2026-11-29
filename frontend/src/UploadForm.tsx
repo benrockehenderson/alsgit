@@ -67,12 +67,7 @@ export default function UploadForm({
   return (
     <form onSubmit={handleSubmit}>
       <h3>Upload a new version to {branch}</h3>
-      <input
-        type="file"
-        accept=".als"
-        required
-        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-      />
+      <input type="file" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       <label htmlFor="message">Message</label>
       <input
         id="message"
@@ -89,7 +84,7 @@ export default function UploadForm({
       <button type="submit" disabled={submitting}>
         Upload
       </button>
-      {error && <p>{error}</p>}
+      {error && <p className="error">{error}</p>}
     </form>
   );
 }

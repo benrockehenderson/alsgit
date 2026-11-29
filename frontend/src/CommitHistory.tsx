@@ -44,14 +44,16 @@ export default function CommitHistory({
   }, [projectId, branch, headCommitId]);
 
   if (state.kind === "loading") return <p>Loading history…</p>;
-  if (state.kind === "error") return <p>{state.message}</p>;
+  if (state.kind === "error") return <p className="error">{state.message}</p>;
   return (
-    <ul>
+    <ul className="commits">
       {state.commits.map((commit) => (
         <li key={commit.id}>
           <strong>{commit.message}</strong> #{commit.id}
           <br />
-          {commit.author}, {new Date(commit.created_at).toLocaleString()}
+          <span className="meta">
+            {commit.author}, {new Date(commit.created_at).toLocaleString()}
+          </span>
           <br />
           <a href={`/api/projects/${projectId}/commits/${commit.id}/file`}>Download</a>{" "}
           <button onClick={() => setOpenDiffId(openDiffId === commit.id ? null : commit.id)}>
