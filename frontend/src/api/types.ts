@@ -73,18 +73,11 @@ export type ParameterChange = {
   new: string;
 };
 
-export type OtherChange = {
-  location: string;
-  old: string | null;
-  new: string | null;
-};
-
 export type Diff = {
   tracks_added: TrackSummary[];
   tracks_deleted: TrackSummary[];
   tracks_renamed: TrackRename[];
   parameters_changed: ParameterChange[];
-  other_changes: OtherChange[];
 };
 
 export type CommitDiff =
@@ -93,7 +86,7 @@ export type CommitDiff =
 
 export type MergeStatus = "open" | "done" | "stale";
 
-export type ConflictKind = "parameter" | "track_rename" | "track_delete" | "unmodeled";
+export type ConflictKind = "parameter" | "track_rename" | "track_delete";
 
 export type Side = "ours" | "theirs";
 

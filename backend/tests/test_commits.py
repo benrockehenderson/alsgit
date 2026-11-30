@@ -545,7 +545,6 @@ def no_changes(**overrides):
         "tracks_deleted": [],
         "tracks_renamed": [],
         "parameters_changed": [],
-        "other_changes": [],
         **overrides,
     }
 
@@ -642,22 +641,6 @@ def test_diff_of_main_track_parameter_has_no_track(client, project):
             }
         ]
     )
-
-
-# def test_diff_reports_unmodeled_change(client, project):
-#     def delay_vox(root):
-#         root.find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value").set("Value", "20")
-#
-#     upload(client, project, BASE)
-#     upload(client, project, edited_base(delay_vox), parent_id=1)
-#
-#     response = diff_of(client, project, 2)
-#
-#     assert response.get_json()["diff"] == no_changes(
-#         other_changes=[
-#             {"location": "track 8: /TrackDelay/Value", "old": 'Value="0"', "new": 'Value="20"'}
-#         ]
-#     )
 
 
 def test_diff_of_missing_commit_is_404(client, project):

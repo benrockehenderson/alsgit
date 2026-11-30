@@ -528,13 +528,6 @@ h3.section + .projects {
   background: var(--blue);
 }
 
-.diff .other {
-  border-color: #8a5cf0;
-  background: var(--lilac);
-  font-size: 0.9rem;
-  word-break: break-all;
-}
-
 main > h3 {
   margin: 0.5rem 0 1.5rem;
   font-size: 2rem;

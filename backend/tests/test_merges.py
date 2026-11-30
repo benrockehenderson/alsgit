@@ -545,23 +545,14 @@ def test_resolve_after_target_moved_marks_merge_stale(client, app, conflict_merg
     assert resolve(client, project, conflict_merge["id"], [answer("theirs")]).status_code == 409
 
 
-def test_unmodeled_conflict_can_only_be_resolved_ours(client, project):
+def test_unmodeled_change_in_theirs_merges_cleanly_as_ours(client, project):
     root = upload(client, project, BASE)
     upload(client, project, PARAM_A, parent_id=root)
     upload(client, project, TRACK_DELAY_B, branch="feature", parent_id=root)
-    started = start(client, project).get_json()
-    (conflict,) = started["conflicts"]
-    assert conflict["kind"] == "unmodeled"
 
-    rejected = resolve(client, project, started["id"], [answer("theirs", **_key_of(conflict))])
-    accepted = resolve(client, project, started["id"], [answer("ours", **_key_of(conflict))])
+    body = start(client, project).get_json()
 
-    assert rejected.status_code == 400
-    assert rejected.get_json() == {"error": "unmodeled conflicts can only be resolved 'ours'"}
-    assert accepted.status_code == 200
-    merged = download(client, project, accepted.get_json()["merge_commit_id"])
+    assert body["status"] == "done"
+    assert body["conflicts"] == []
+    merged = download(client, project, body["merge_commit_id"])
     assert merged.find(".//TrackDelay/Value").get("Value") == "0"
-
-
-def _key_of(conflict):
-    return {"kind": conflict["kind"], "key": conflict["key"]}

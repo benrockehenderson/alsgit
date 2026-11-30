@@ -9,8 +9,6 @@ from als_engine.diff import diff
 from als_engine.hashing import content_hash
 from als_engine.loading import InvalidSetError, SetTooLargeError, load_als
 from als_engine.tracks import read_tracks
-
-# from als_engine.unmodeled import unmodeled_changes
 from als_engine.validate import validate
 from alsgit_api.auth import login_required
 from alsgit_api.db import get_session
@@ -278,8 +276,6 @@ def get_diff(project_id, commit_id):
 
     changes = diff(parent_tree, commit_tree)
 
-    # other = unmodeled_changes(parent_tree, parent_tree, commit_tree, changes)
-
     tracks = read_tracks(commit_tree)
 
     return {
@@ -309,10 +305,5 @@ def get_diff(project_id, commit_id):
                 }
                 for old, new in changes.parameters_changed.values()
             ],
-            "other_changes": [],
-            # "other_changes": [
-            #     {"location": location, "old": base, "new": theirs}
-            #     for location, base, _ours, theirs in other
-            # ],
         },
     }

@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from lxml import etree
 
 from .diff import Diff, diff
-from .unmodeled import unmodeled_changes
 from .validate import validate
 
 
@@ -131,13 +130,7 @@ def merge(
     )
 
     delete_conflicts = our_delete_conflicts + their_delete_conflicts
-    unmodeled = tuple(
-        Conflict(kind="unmodeled", key=key, base=base, ours=ours, theirs=theirs)
-        for key, base, ours, theirs in unmodeled_changes(
-            base_tree, ours_tree, theirs_tree, their_diff
-        )
-    )
-    all_conflicts = param_conflicts + rename_conflicts + delete_conflicts + unmodeled
+    all_conflicts = param_conflicts + rename_conflicts + delete_conflicts
     unresolved_conflicts = []
 
     for conflict in all_conflicts:
@@ -149,8 +142,6 @@ def merge(
             raise ValueError(
                 f"resolution for ({kind}, {key}) must be 'ours' or 'theirs', got {side!r}"
             )
-        if kind == "unmodeled" and side != "ours":
-            raise ValueError(f"unmodeled conflict ({key}) can only be resolved 'ours' for now")
 
     tree = (
         _build_tree(base_tree, ours_tree, theirs_tree, their_diff, resolutions)

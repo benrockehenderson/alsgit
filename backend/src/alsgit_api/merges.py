@@ -79,8 +79,6 @@ def _parse_resolutions(
             raise ValueError("side must be 'ours' or 'theirs'")
         if (kind, key) not in known:
             raise ValueError(f"no such conflict: ({kind!r}, {key!r})")
-        if kind == "unmodeled" and side != "ours":
-            raise ValueError("unmodeled conflicts can only be resolved 'ours'")
         if (kind, key) in resolutions_for_engine:
             raise ValueError(f"duplicate resolution: ({kind!r}, {key!r})")
         resolutions_for_engine[(kind, key)] = side

@@ -176,7 +176,7 @@ def _base_with_change(change):
     return tree
 
 
-def test_unmodeled_change_in_theirs_is_a_conflict():
+def test_unmodeled_change_in_theirs_is_not_merged():
     def change_vox_track_delay(root):
         root.find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value").set("Value", "25")
 
@@ -185,32 +185,9 @@ def test_unmodeled_change_in_theirs_is_a_conflict():
 
     result = merge(base, base, theirs)
 
-    assert result.tree is None
-    (conflict,) = result.conflicts
-    assert conflict.kind == "unmodeled"
-    assert conflict.key == "track 8: /TrackDelay/Value"
-    assert (conflict.base, conflict.ours, conflict.theirs) == (
-        'Value="0"',
-        'Value="0"',
-        'Value="25"',
-    )
-
-
-def test_device_removed_in_theirs_is_one_conflict():
-    def remove_vox_reverb(root):
-        reverb = root.find("LiveSet/Tracks/AudioTrack[@Id='8']").find(".//Reverb")
-        reverb.getparent().remove(reverb)
-
-    base = load_als(FIXTURES / "base.als")
-    theirs = _base_with_change(remove_vox_reverb)
-
-    result = merge(base, base, theirs)
-
-    # One conflict for the whole device, not one per element inside it.
-    (conflict,) = result.conflicts
-    assert conflict.kind == "unmodeled"
-    assert conflict.key.endswith("/Reverb")
-    assert conflict.theirs is None
+    assert result.conflicts == ()
+    delay = result.tree.getroot().find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value")
+    assert delay.get("Value") == "0"
 
 
 # --- Resolutions ---
@@ -270,21 +247,3 @@ def test_delete_conflict_resolutions(fake_set, ours_deletes, side, expected):
 
     assert result.tree is not None
     assert _track_names(result.tree) == expected
-
-
-def test_unmodeled_conflict_resolved_ours_keeps_ours():
-    def change_vox_track_delay(root):
-        root.find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value").set("Value", "25")
-
-    base = load_als(FIXTURES / "base.als")
-    theirs = _base_with_change(change_vox_track_delay)
-    key = "track 8: /TrackDelay/Value"
-
-    result = merge(base, base, theirs, {("unmodeled", key): "ours"})
-
-    assert result.tree is not None
-    delay = result.tree.getroot().find("LiveSet/Tracks/AudioTrack[@Id='8']/TrackDelay/Value")
-    assert delay.get("Value") == "0"
-
-    with pytest.raises(ValueError):
-        merge(base, base, theirs, {("unmodeled", key): "theirs"})

@@ -143,7 +143,6 @@ export default function MergeScreen() {
                     type="radio"
                     name={id}
                     checked={choices[id] === "theirs"}
-                    disabled={conflict.kind === "unmodeled"}
                     onChange={() => choose(conflict, "theirs")}
                   />
                   <span className="side">Theirs</span>

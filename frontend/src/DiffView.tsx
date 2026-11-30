@@ -37,7 +37,6 @@ export default function DiffView({ projectId, commitId }: { projectId: number; c
 
   const diff = state.result.diff;
   const changeCount =
-    diff.other_changes.length +
     diff.parameters_changed.length +
     diff.tracks_added.length +
     diff.tracks_deleted.length +
@@ -68,11 +67,6 @@ export default function DiffView({ projectId, commitId }: { projectId: number; c
           <li className="param" key={`param-${param.pointee_id}`}>
             {param.track_name ?? "Main"}: {param.name} {formatValue(param.name, param.old)} →{" "}
             {formatValue(param.name, param.new)}
-          </li>
-        ))}
-        {diff.other_changes.map((change) => (
-          <li className="other" key={`other-${change.location}`}>
-            {change.location}: {change.old ?? "(none)"} to {change.new ?? "(none)"}
           </li>
         ))}
       </ul>
